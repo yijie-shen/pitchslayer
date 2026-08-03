@@ -1,0 +1,2957 @@
+.page {
+  position: relative;
+  min-height: 100dvh;
+  overflow-x: clip;
+  color: var(--text-primary);
+}
+
+.roomFrame {
+  position: relative;
+  z-index: var(--z-content);
+  display: flex;
+  width: min(calc(100% - var(--space-10)), 1440px);
+  min-height: 100dvh;
+  margin-inline: auto;
+  flex-direction: column;
+  padding-inline: var(--space-6);
+  padding-bottom: var(--space-6);
+  background: linear-gradient(
+    90deg,
+    rgb(252 251 248 / 68%),
+    rgb(252 251 248 / 32%) 52%,
+    rgb(252 251 248 / 54%)
+  );
+  scroll-margin-top: 0;
+  border-top: 1px solid rgb(238 229 212 / 20%);
+  box-shadow:
+    inset 1px 0 rgb(27 25 22 / 5%),
+    inset -1px 0 rgb(27 25 22 / 5%);
+}
+
+.workflow {
+  position: relative;
+  z-index: var(--z-content);
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  justify-content: center;
+}
+
+.workflow ol {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.workflow li {
+  position: relative;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.workflow li span {
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.workflow li[data-state="current"] {
+  color: var(--text-primary);
+}
+
+.workflow li[data-state="current"]::after {
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
+  content: "";
+}
+
+.workflow li[data-state="complete"] {
+  color: var(--text-secondary);
+}
+
+.stateLayer {
+  flex: 1;
+  min-height: 0;
+}
+
+.intakeWorkspace {
+  display: grid;
+  flex: 1;
+  min-height: clamp(620px, calc(100dvh - 196px), 860px);
+  grid-template-columns: minmax(360px, 6fr) minmax(0, 7fr);
+  overflow: hidden;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-panel);
+  background: rgb(255 255 255 / 48%);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 80%),
+    0 24px 60px rgb(27 25 22 / 9%);
+}
+
+.intakeForm {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: clamp(var(--space-6), 3.2vw, var(--space-10));
+  border-right: 1px solid var(--line-soft);
+  background: rgb(252 251 248 / 52%);
+}
+
+.intakeIntro {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.intakeIntro h1 {
+  max-width: 15ch;
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: clamp(2.2rem, 3.9vw, 3.6rem);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.intakeIntro p {
+  max-width: 48ch;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.fieldGroup {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.fieldGroup::after {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  left: 1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transform: scaleX(0.18);
+  transition:
+    opacity 180ms ease,
+    transform 260ms var(--ease-enter);
+}
+
+.fieldGroup:focus-within::after {
+  opacity: 0.9;
+  transform: scaleX(1);
+}
+
+.fieldGroup label,
+.panelLabel,
+.verdictCopy span,
+.sectionHeading span,
+.stageRail li,
+.lockedBrief span,
+.validatedBrief span,
+.evidenceCopy > span,
+.characterCount {
+  font-family: var(--font-mono);
+}
+
+.fieldGroup label {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.fieldGroup textarea,
+.fieldGroup input {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  outline: none;
+  background: rgb(252 251 248 / 58%);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.55;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.fieldGroup textarea {
+  min-height: 164px;
+  resize: vertical;
+  padding: var(--space-4) var(--space-4) var(--space-8);
+}
+
+.fieldGroup input {
+  min-height: 48px;
+  padding: 0 var(--space-4);
+}
+
+.fieldGroup textarea::placeholder,
+.fieldGroup input::placeholder {
+  color: #7a7365;
+  opacity: 1;
+}
+
+.fieldGroup textarea:focus-visible,
+.fieldGroup input:focus-visible {
+  border-color: var(--text-primary);
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+  background: var(--surface-raised);
+}
+
+.characterCount {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  color: var(--text-secondary);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.errorBanner {
+  padding: var(--space-3) var(--space-4);
+  border-left: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.privacyNotice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-left: 2px solid var(--status-warning-text);
+  background: rgb(154 109 11 / 8%);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.privacyNotice svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--status-warning-text);
+}
+
+.privacyNotice p {
+  margin: 0;
+}
+
+.formActions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) repeat(2, minmax(118px, 0.8fr));
+  gap: var(--space-2);
+}
+
+.hallLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+
+.hallLink:hover {
+  color: var(--accent);
+}
+
+.hallLink span {
+  border-bottom: 1px solid transparent;
+}
+
+.hallLink:hover span {
+  border-bottom-color: currentColor;
+}
+
+.primaryButton,
+.secondaryButton,
+.defenseButton,
+.editButton {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border-radius: var(--radius-control);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 150ms var(--ease-enter),
+    border-color 150ms ease,
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.primaryButton::before,
+.defenseButton::before {
+  display: none;
+}
+
+.primaryButton,
+.defenseButton {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--background);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 30%),
+    0 10px 24px rgb(194 56 42 / 24%);
+}
+
+.secondaryButton,
+.editButton {
+  border: 1px solid var(--line-strong);
+  background: rgb(255 255 255 / 58%);
+  color: var(--text-primary);
+}
+
+.primaryButton:disabled,
+.defenseButton:disabled {
+  border-color: var(--line-soft);
+  background: var(--surface-raised);
+  box-shadow: none;
+  color: var(--text-faint);
+  cursor: not-allowed;
+}
+
+.primaryButton:focus-visible,
+.secondaryButton:focus-visible,
+.defenseButton:focus-visible,
+.editButton:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 3px;
+}
+
+.primaryButton:active:not(:disabled),
+.secondaryButton:active,
+.defenseButton:active,
+.editButton:active {
+  transform: scale(0.975);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .primaryButton:hover:not(:disabled),
+  .defenseButton:hover:not(:disabled) {
+    transform: translate3d(0, -1px, 0);
+  }
+
+  .secondaryButton:hover,
+  .editButton:hover {
+    border-color: var(--text-secondary);
+    background: var(--surface-raised);
+  }
+}
+
+.emptyProjection {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: rgb(27 25 22 / 3%);
+}
+
+.emptyProjection::before {
+  position: absolute;
+  top: 9%;
+  bottom: 9%;
+  left: 0;
+  width: 1px;
+  background: var(--line-soft);
+  content: "";
+}
+
+.loadingStage {
+  display: grid;
+  min-height: clamp(620px, calc(100dvh - 196px), 860px);
+  grid-template-rows: 1fr auto;
+  overflow: hidden;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-panel);
+  background: rgb(252 251 248 / 88%);
+}
+
+.loadingLead {
+  position: relative;
+  align-self: end;
+  display: grid;
+  min-height: 360px;
+  align-content: end;
+  gap: var(--space-2);
+  overflow: hidden;
+  padding: var(--space-10) var(--space-6) var(--space-6);
+  text-align: center;
+}
+
+.loadingLead::before {
+  position: absolute;
+  top: 8%;
+  left: 50%;
+  width: min(58vw, 680px);
+  aspect-ratio: 1;
+  border: 1px solid rgb(43 84 196 / 16%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgb(43 84 196 / 12%), transparent 44%),
+    repeating-radial-gradient(circle, transparent 0 40px, rgb(43 84 196 / 7%) 41px 42px);
+  box-shadow: 0 0 80px rgb(43 84 196 / 7%);
+  content: "";
+  transform: translate3d(-50%, -34%, 0) rotateX(64deg);
+  animation: analysisOrbit 6s linear infinite;
+}
+
+.loadingLead::after {
+  position: absolute;
+  z-index: 1;
+  top: 20%;
+  left: 18%;
+  width: 64%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(43 84 196 / 78%), transparent);
+  box-shadow: 0 0 20px rgb(43 84 196 / 46%);
+  content: "";
+  animation: analysisScan 2.6s var(--ease-move) infinite;
+}
+
+.loadingLead > * {
+  position: relative;
+  z-index: 2;
+}
+
+.loadingLead > span {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: clamp(1.5rem, 2.7vw, 2.25rem);
+}
+
+@keyframes analysisOrbit {
+  to {
+    transform: translate3d(-50%, -34%, 0) rotateX(64deg) rotateZ(360deg);
+  }
+}
+
+@keyframes analysisScan {
+  0%,
+  12% {
+    opacity: 0;
+    transform: translate3d(0, -72px, 0);
+  }
+  24%,
+  72% {
+    opacity: 0.72;
+  }
+  88%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 190px, 0);
+  }
+}
+
+.loadingLead p {
+  max-width: 58ch;
+  margin: 0 auto;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.stageRail {
+  display: grid;
+  align-self: start;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-6) clamp(var(--space-6), 7vw, var(--space-10)) var(--space-10);
+  margin: 0;
+  list-style: none;
+}
+
+.stageRail li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line-strong);
+  color: var(--text-faint);
+  font-size: 0.6875rem;
+  letter-spacing: 0.03em;
+  text-align: center;
+}
+
+.stageRail li[data-state="active"] {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.stageRail li[data-state="complete"] {
+  color: var(--text-secondary);
+}
+
+.stageMarker {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  margin-top: -32px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--background);
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.stageRail li[data-state="active"] .stageMarker {
+  border-color: var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.lockedBrief,
+.verdictCommand {
+  display: grid;
+  align-items: center;
+  border-top: 1px solid var(--line-soft);
+  background: rgb(255 255 255 / 78%);
+}
+
+.lockedBrief {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-6);
+}
+
+.lockedBrief > div,
+.validatedBrief {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+.lockedBrief span,
+.validatedBrief span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-faint);
+  font-size: 0.6875rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.lockedBrief strong,
+.validatedBrief strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.verdictStage {
+  display: grid;
+  min-height: clamp(620px, calc(100dvh - 196px), 860px);
+  grid-template-columns: minmax(0, 4fr) minmax(230px, 2.35fr) minmax(300px, 3.65fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-panel);
+  background: rgb(252 251 248 / 88%);
+}
+
+.verdictSummary,
+.scorecard,
+.evidencePanel {
+  min-width: 0;
+  padding: clamp(var(--space-5), 2.4vw, var(--space-8));
+}
+
+.verdictSummary,
+.scorecard {
+  border-right: 1px solid var(--line-soft);
+}
+
+.verdictSummary {
+  display: flex;
+  flex-direction: column;
+  background: rgb(252 251 248 / 72%);
+  box-shadow: 18px 0 50px rgb(27 25 22 / 4%);
+}
+
+.panelLabel {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.verdictWord {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 10px 26px 14px;
+  border: 3px solid currentColor;
+  border-radius: 8px;
+  margin: var(--space-5) 0;
+  box-shadow:
+    inset 0 0 0 2px var(--surface),
+    inset 0 0 0 4px currentColor;
+  transform: rotate(-2.5deg);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: clamp(2.8rem, 5vw, 4.6rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  outline: none;
+  text-wrap: balance;
+}
+
+.verdictWord[data-verdict="build"] {
+  color: var(--status-positive-text);
+}
+
+.verdictWord[data-verdict="kill"] {
+  color: var(--status-danger-text);
+}
+
+.verdictCopy {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line-soft);
+}
+
+.verdictCopy + .verdictCopy {
+  margin-top: var(--space-5);
+}
+
+.verdictCopy span {
+  color: var(--text-faint);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.verdictCopy p {
+  max-width: 40ch;
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: clamp(1.125rem, 1.5vw, 1.3125rem);
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+
+.scorecard {
+  display: flex;
+  flex-direction: column;
+  background: rgb(255 255 255 / 62%);
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sectionHeading span,
+.sectionHeading strong {
+  font-size: 0.6875rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sectionHeading span {
+  color: var(--text-secondary);
+}
+
+.sectionHeading strong {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
+
+.scorecard dl {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  margin: var(--space-5) 0 0;
+}
+
+.scorecard dl > div {
+  display: grid;
+  min-height: 58px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.scorecard dt {
+  color: var(--text-primary);
+  font-size: 0.8125rem;
+}
+
+.scorecard dd {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  margin: 0;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.scorecard dd strong {
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.scorecard dd span {
+  color: var(--text-faint);
+  font-size: 0.6875rem;
+}
+
+.scoreTrack {
+  position: relative;
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 2px;
+  overflow: hidden;
+  background: var(--line-soft);
+}
+
+.scoreFill {
+  position: absolute;
+  inset: 0;
+  background: var(--status-warning-text);
+  box-shadow: 0 0 12px rgb(154 109 11 / 38%);
+  transform-origin: left;
+}
+
+.scorecard dl > div[data-band="high"] .scoreFill {
+  background: var(--status-positive);
+  box-shadow: 0 0 12px rgb(47 122 61 / 42%);
+}
+
+.scorecard dl > div[data-band="low"] .scoreFill {
+  background: var(--status-danger-text);
+  box-shadow: 0 0 12px rgb(179 55 43 / 42%);
+}
+
+.scorecard dl > div[data-band="high"] dd {
+  color: var(--status-positive-text);
+}
+
+.scorecard dl > div[data-band="mid"] dd {
+  color: var(--status-warning-text);
+}
+
+.scorecard dl > div[data-band="low"] dd {
+  color: var(--status-danger-text);
+}
+
+.scoreRationalePanel {
+  padding: var(--space-3) 0;
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.scoreRationalePanel summary {
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  line-height: 44px;
+  text-transform: uppercase;
+}
+
+.scoreRationalePanel ol {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 0;
+  margin: 0;
+  list-style: none;
+}
+
+.scoreRationalePanel li {
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--line-strong);
+}
+
+.scoreRationalePanel li > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.scoreRationalePanel li strong,
+.scoreRationalePanel li span {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.scoreRationalePanel li span {
+  color: var(--accent);
+}
+
+.scoreRationalePanel li p,
+.scoreRationaleCaveat {
+  margin: var(--space-1) 0 0;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.scoreRationaleCaveat {
+  padding-top: var(--space-3);
+}
+
+.methodologyLink {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.04em;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-transform: uppercase;
+}
+
+.provenanceNote {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-top: var(--space-5);
+  margin-top: auto;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.provenanceNote svg {
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.evidencePanel {
+  height: 100%;
+  background: rgb(252 251 248 / 46%);
+}
+
+.evidenceDisclaimer {
+  margin: var(--space-3) 0 0;
+  border-left: 2px solid rgb(154 109 11 / 55%);
+  padding-left: var(--space-3);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.evidenceList {
+  display: grid;
+  padding: 0;
+  margin: var(--space-5) 0 0;
+  list-style: none;
+}
+
+.evidenceList li {
+  position: relative;
+  border-top: 1px solid var(--line-soft);
+  transition:
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.evidenceList li::before {
+  position: absolute;
+  top: 18%;
+  bottom: 18%;
+  left: calc(var(--space-3) * -1);
+  width: 1px;
+  background: var(--accent);
+  box-shadow: 0 0 14px rgb(194 56 42 / 48%);
+  content: "";
+  opacity: 0;
+  transform: scaleY(0.25);
+  transition:
+    opacity 180ms ease,
+    transform 220ms var(--ease-enter);
+}
+
+.evidenceList li[data-active] {
+  background: linear-gradient(90deg, rgb(194 56 42 / 7%), transparent 72%);
+  box-shadow: inset 18px 0 30px rgb(194 56 42 / 3%);
+}
+
+.evidenceList li[data-active]::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+.evidenceList li:first-child {
+  border-top: 0;
+}
+
+.evidenceList a {
+  display: grid;
+  min-height: 104px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4) 0;
+  color: var(--text-primary);
+  text-decoration: none;
+  transition:
+    transform 180ms var(--ease-enter),
+    color 180ms ease;
+}
+
+.evidenceList a > svg:first-child {
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.evidenceCopy {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+.evidenceCopy > span {
+  color: var(--text-faint);
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.evidenceCopy strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.evidenceCopy p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.evidenceCopy small {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+}
+
+.externalIcon {
+  margin-top: 2px;
+  color: var(--text-faint);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.evidenceList a:focus-visible {
+  border-radius: var(--radius-control);
+  outline: 2px solid var(--text-primary);
+  outline-offset: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .evidenceList li[data-active] a {
+    transform: translate3d(var(--space-1), 0, 0);
+  }
+
+  .evidenceList li[data-active] .externalIcon {
+    opacity: 1;
+  }
+}
+
+.verdictCommand {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) auto minmax(260px, 360px);
+  gap: var(--space-4);
+  padding: var(--space-4) clamp(var(--space-5), 2.4vw, var(--space-8));
+}
+
+.validatedBrief p {
+  overflow: hidden;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editButton {
+  min-height: 46px;
+  padding-inline: var(--space-4);
+}
+
+.defenseButton {
+  min-height: 56px;
+  justify-content: space-between;
+  padding-inline: var(--space-5);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 1279px) {
+  .roomFrame {
+    width: calc(100% - var(--space-4));
+    padding-inline: var(--space-4);
+  }
+
+  .intakeWorkspace {
+    grid-template-columns: minmax(320px, 5fr) minmax(0, 6fr);
+  }
+
+  .formActions {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .primaryButton {
+    grid-column: 1 / -1;
+  }
+
+  .verdictStage {
+    grid-template-columns: minmax(0, 3fr) minmax(230px, 2fr);
+    grid-template-rows: auto auto auto;
+  }
+
+  .scorecard {
+    border-right: 0;
+  }
+
+  .evidencePanel {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .evidenceList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--space-6);
+  }
+
+  .evidenceList li:nth-child(2) {
+    border-top: 0;
+  }
+
+  .verdictCommand {
+    grid-row: 3;
+  }
+}
+
+@media (max-width: 767px) {
+  .roomFrame {
+    width: 100%;
+    min-height: 100dvh;
+    padding-inline: var(--space-4);
+    padding-bottom: var(--space-5);
+    background: rgb(252 251 248 / 88%);
+    box-shadow: none;
+  }
+
+  .workflow {
+    min-height: 58px;
+    overflow-x: auto;
+    justify-content: flex-start;
+    scrollbar-width: none;
+  }
+
+  .workflow ol {
+    width: 100%;
+    min-width: 0;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .workflow li {
+    min-height: 40px;
+    font-size: 0.6875rem;
+  }
+
+  .intakeWorkspace {
+    display: block;
+    min-height: auto;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .intakeForm {
+    gap: var(--space-4);
+    padding: var(--space-5) 0 var(--space-6);
+    border: 0;
+    background: transparent;
+  }
+
+  .intakeIntro h1 {
+    max-width: 16ch;
+    font-size: 2.25rem;
+  }
+
+  .intakeIntro p {
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  .fieldGroup label {
+    font-size: 0.75rem;
+  }
+
+  .fieldGroup textarea {
+    min-height: 152px;
+  }
+
+  .fieldGroup input {
+    min-height: 52px;
+  }
+
+  .formActions {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .primaryButton {
+    grid-column: 1 / -1;
+    min-height: 54px;
+    order: -1;
+    font-size: 1rem;
+  }
+
+  .secondaryButton {
+    min-height: 50px;
+    font-size: 0.9375rem;
+  }
+
+  .emptyProjection {
+    min-height: 430px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .emptyProjection::before {
+    display: none;
+  }
+
+  .loadingStage,
+  .verdictStage {
+    min-height: auto;
+  }
+
+  .loadingStage {
+    display: block;
+    overflow: visible;
+  }
+
+  .loadingLead {
+    min-height: 320px;
+    padding: var(--space-8) var(--space-4) var(--space-8);
+  }
+
+  .stageRail {
+    grid-template-columns: 1fr;
+    gap: 0;
+    padding: 0 var(--space-4) var(--space-6);
+  }
+
+  .stageRail li {
+    min-height: 48px;
+    grid-template-columns: 32px 1fr;
+    align-items: center;
+    justify-items: start;
+    gap: var(--space-3);
+    padding: 0;
+    border-top: 0;
+    border-left: 1px solid var(--line-strong);
+    text-align: left;
+  }
+
+  .stageMarker {
+    margin: 0 0 0 -16px;
+  }
+
+  .lockedBrief {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+    padding: var(--space-5);
+  }
+
+  .lockedBrief .secondaryButton {
+    width: 100%;
+  }
+
+  .verdictStage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    overflow: visible;
+  }
+
+  .verdictSummary,
+  .scorecard,
+  .evidencePanel {
+    padding: var(--space-5);
+    border-right: 0;
+  }
+
+  .verdictSummary {
+    grid-row: 1;
+  }
+
+  .verdictWord {
+    font-size: clamp(2.4rem, 12vw, 3.4rem);
+  }
+
+  .verdictCopy p {
+    max-width: none;
+    font-size: 1rem;
+  }
+
+  .verdictCommand {
+    grid-row: 2;
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+    padding: var(--space-5);
+  }
+
+  .defenseButton {
+    min-height: 56px;
+    order: -1;
+  }
+
+  .editButton {
+    width: 100%;
+  }
+
+  .scorecard {
+    grid-row: 3;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .evidencePanel {
+    grid-row: 4;
+  }
+
+  .evidenceList {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .evidenceList li:nth-child(2) {
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .evidenceList a {
+    min-height: 96px;
+  }
+}
+
+@media (max-width: 360px) {
+  .roomFrame {
+    padding-inline: var(--space-3);
+  }
+
+  .formActions {
+    grid-template-columns: 1fr;
+  }
+
+  .primaryButton,
+  .secondaryButton {
+    grid-column: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primaryButton,
+  .secondaryButton,
+  .defenseButton,
+  .editButton,
+  .primaryButton::before,
+  .defenseButton::before,
+  .fieldGroup::after,
+  .evidenceList li,
+  .evidenceList li::before,
+  .evidenceList a,
+  .externalIcon {
+    transition: none;
+  }
+
+  .loadingLead::before,
+  .loadingLead::after {
+    animation: none;
+  }
+}
+
+.verdictFlood {
+  position: fixed;
+  z-index: var(--z-overlay);
+  inset: 0;
+  background: var(--flood, var(--status-warning-text));
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  animation: verdictFlood 950ms var(--ease-enter) forwards;
+}
+
+.verdictFlood[data-verdict="build"] {
+  --flood: var(--status-positive);
+}
+
+.verdictFlood[data-verdict="kill"] {
+  --flood: var(--status-danger-text);
+}
+
+@keyframes verdictFlood {
+  0% {
+    opacity: 0;
+  }
+  16% {
+    opacity: 0.88;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .verdictFlood {
+    animation: none;
+  }
+}
+
+/* Editorial courtroom: dark evidence rails framing a physical verdict sheet. */
+.page[data-phase="verdict"] {
+  background:
+    radial-gradient(circle at 50% -15%, rgb(194 56 42 / 14%), transparent 38%),
+    linear-gradient(135deg, #0d0d0b, var(--courtroom) 48%, #15130f);
+  color: var(--courtroom-text);
+}
+
+.page[data-phase="verdict"] .roomFrame {
+  width: min(calc(100% - var(--space-8)), 1500px);
+  padding-inline: var(--space-5);
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 22%), transparent 20% 80%, rgb(0 0 0 / 22%)),
+    var(--courtroom);
+  box-shadow:
+    inset 1px 0 var(--courtroom-line),
+    inset -1px 0 var(--courtroom-line),
+    0 0 90px rgb(0 0 0 / 34%);
+}
+
+.page[data-phase="verdict"] .workflow li {
+  color: var(--courtroom-muted);
+}
+
+.page[data-phase="verdict"] .workflow li[data-state="current"],
+.page[data-phase="verdict"] .workflow li[data-state="complete"] {
+  color: var(--courtroom-text);
+}
+
+.page[data-phase="verdict"] .workflow li[data-state="current"]::after {
+  background: var(--verdict-stamp);
+}
+
+.page[data-phase="verdict"] .verdictStage {
+  grid-template-areas:
+    "file document jury"
+    "command command command";
+  grid-template-columns: minmax(230px, 0.8fr) minmax(420px, 1.48fr) minmax(290px, 0.98fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  border-color: var(--courtroom-line);
+  border-radius: 4px;
+  background: var(--courtroom);
+  box-shadow:
+    0 30px 80px rgb(0 0 0 / 42%),
+    0 0 0 1px rgb(0 0 0 / 55%);
+  backdrop-filter: none;
+}
+
+.page[data-phase="verdict"] .scorecard {
+  grid-area: file;
+  border: 0;
+  border-right: 1px solid var(--courtroom-line);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 3%), transparent 42%),
+    var(--courtroom-raised);
+  color: var(--courtroom-text);
+}
+
+.page[data-phase="verdict"] .scorecard .sectionHeading span,
+.page[data-phase="verdict"] .scorecard .sectionHeading strong,
+.page[data-phase="verdict"] .scorecard dt,
+.page[data-phase="verdict"] .provenanceNote {
+  color: var(--courtroom-muted);
+}
+
+.page[data-phase="verdict"] .scorecard dl {
+  margin-top: var(--space-3);
+}
+
+.page[data-phase="verdict"] .scorecard dl > div {
+  min-height: 52px;
+  border-color: var(--courtroom-line);
+}
+
+.page[data-phase="verdict"] .scorecard dd span {
+  color: var(--courtroom-muted);
+}
+
+.page[data-phase="verdict"] .scoreTrack {
+  background: rgb(243 238 227 / 12%);
+}
+
+.page[data-phase="verdict"] .scoreFill,
+.page[data-phase="verdict"] .scorecard dl > div[data-band="mid"] .scoreFill {
+  background: var(--verdict-brass);
+}
+
+.page[data-phase="verdict"] .scorecard dl > div[data-band="mid"] dd {
+  color: var(--verdict-brass);
+}
+
+.entryScore {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5) 0 var(--space-4);
+  border-bottom: 1px solid var(--courtroom-line);
+}
+
+.entryScore > span {
+  color: var(--courtroom-muted);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.entryScoreValue {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--verdict-stamp);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.entryScoreValue strong {
+  font-size: clamp(2.75rem, 4.4vw, 4.5rem);
+  font-weight: 500;
+  letter-spacing: -0.08em;
+  line-height: 0.9;
+}
+
+.entryScoreValue span {
+  color: var(--courtroom-muted);
+  font-size: 0.75rem;
+}
+
+.entryScoreTrack {
+  height: 4px;
+  overflow: hidden;
+  background: rgb(243 238 227 / 12%);
+}
+
+.entryScoreTrack span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--verdict-stamp);
+  box-shadow: 0 0 18px rgb(194 56 42 / 48%);
+  transform-origin: left;
+}
+
+.page[data-phase="verdict"] .verdictSummary {
+  position: relative;
+  grid-area: document;
+  min-height: 0;
+  padding: clamp(var(--space-6), 4vw, var(--space-10));
+  border: 0;
+  background:
+    linear-gradient(90deg, transparent 0 36px, rgb(194 56 42 / 20%) 36px 37px, transparent 37px),
+    radial-gradient(circle at 30% 20%, rgb(99 70 37 / 9%) 0 0.7px, transparent 0.9px) 0 0 / 7px 7px,
+    linear-gradient(155deg, var(--verdict-paper), #f7f0e3 58%, var(--verdict-paper-deep));
+  box-shadow:
+    inset 0 0 0 1px rgb(104 77 45 / 16%),
+    16px 0 38px rgb(0 0 0 / 18%),
+    -16px 0 38px rgb(0 0 0 / 18%);
+  color: var(--verdict-ink);
+  overflow-y: auto;
+}
+
+.page[data-phase="verdict"] .verdictSummary:focus-visible {
+  outline: 2px solid var(--verdict-ink);
+  outline-offset: -5px;
+}
+
+.documentMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid rgb(26 23 19 / 22%);
+  color: rgb(26 23 19 / 56%);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.documentMeta strong {
+  color: var(--verdict-ink);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+.page[data-phase="verdict"] .verdictSummary .panelLabel {
+  margin-top: var(--space-5);
+  color: rgb(26 23 19 / 58%);
+}
+
+.page[data-phase="verdict"] .verdictWord {
+  padding: 12px 28px 16px;
+  margin: clamp(var(--space-5), 5vh, var(--space-8)) 0;
+  border-width: 4px;
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 3px var(--verdict-paper),
+    inset 0 0 0 5px currentColor;
+  color: var(--verdict-stamp);
+  font-size: clamp(3.6rem, 7.2vw, 7.2rem);
+  letter-spacing: -0.03em;
+  transform: rotate(-3.5deg);
+  filter: saturate(0.92);
+}
+
+.page[data-phase="verdict"] .verdictWord[data-verdict="build"] {
+  color: var(--status-positive-text);
+}
+
+.page[data-phase="verdict"] .verdictWord[data-verdict="kill"] {
+  color: var(--status-danger-text);
+}
+
+.page[data-phase="verdict"] .verdictCopy {
+  border-color: rgb(26 23 19 / 18%);
+}
+
+.page[data-phase="verdict"] .verdictCopy span {
+  color: rgb(26 23 19 / 52%);
+}
+
+.page[data-phase="verdict"] .verdictCopy p {
+  max-width: 34ch;
+  color: var(--verdict-ink);
+  font-size: clamp(1.08rem, 1.5vw, 1.32rem);
+}
+
+.documentSeal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-1) var(--space-4);
+  padding-top: var(--space-6);
+  margin-top: auto;
+  color: rgb(26 23 19 / 54%);
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.documentSeal strong {
+  grid-column: 1;
+  color: var(--verdict-ink);
+  font-family: var(--font-sans);
+  font-size: 1.1rem;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.documentSeal i {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--verdict-stamp);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px var(--verdict-paper), inset 0 0 0 4px var(--verdict-stamp);
+  transform: rotate(-8deg);
+}
+
+.evidenceRail {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  grid-area: jury;
+  flex-direction: column;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 3%), transparent 46%),
+    var(--courtroom-raised);
+}
+
+.juryHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) var(--space-3);
+  color: var(--courtroom-muted);
+  font-family: var(--font-mono);
+}
+
+.juryHeading > div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.juryHeading span {
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.juryHeading strong {
+  color: var(--courtroom-text);
+  font-family: var(--font-sans);
+  font-size: 1.05rem;
+  font-weight: 400;
+}
+
+.juryHeading > span {
+  color: var(--verdict-stamp);
+  font-size: 0.75rem;
+}
+
+.juryRoster {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0 var(--space-5) var(--space-5);
+  margin: 0;
+  border-bottom: 1px solid var(--courtroom-line);
+  list-style: none;
+}
+
+.juryRoster li {
+  --juror-color: var(--persona-vc);
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--courtroom-line);
+  background: rgb(255 255 255 / 3%);
+}
+
+.juryRoster li[data-agent*="Customer"] {
+  --juror-color: var(--persona-customer);
+}
+
+.juryRoster li[data-agent*="PM"] {
+  --juror-color: var(--persona-pm);
+}
+
+.jurorShape {
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin-inline: auto;
+  background: var(--juror-color);
+}
+
+.juryRoster li[data-agent*="Customer"] .jurorShape {
+  border-radius: 50%;
+}
+
+.juryRoster li[data-agent*="PM"] .jurorShape {
+  width: 0;
+  height: 0;
+  border-right: 12px solid transparent;
+  border-bottom: 22px solid var(--juror-color);
+  border-left: 12px solid transparent;
+  background: none;
+}
+
+.jurorCopy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.jurorCopy strong {
+  overflow: hidden;
+  color: var(--courtroom-text);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jurorCopy small,
+.jurorLens {
+  color: var(--courtroom-muted);
+  font-size: 0.625rem;
+}
+
+.jurorLens {
+  max-width: 8ch;
+  font-family: var(--font-mono);
+  line-height: 1.3;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.evidenceRail .evidencePanel {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-5);
+  background: transparent;
+  color: var(--courtroom-text);
+}
+
+.evidenceRail .sectionHeading span,
+.evidenceRail .sectionHeading strong,
+.evidenceRail .evidenceDisclaimer,
+.evidenceRail .evidenceCopy p,
+.evidenceRail .evidenceCopy small,
+.evidenceRail .externalIcon {
+  color: var(--courtroom-muted);
+}
+
+.evidenceRail .evidenceList {
+  margin-top: var(--space-3);
+}
+
+.evidenceRail .evidenceList li {
+  border-color: var(--courtroom-line);
+}
+
+.evidenceRail .evidenceList a {
+  min-height: 88px;
+  padding: var(--space-3) 0;
+  color: var(--courtroom-text);
+}
+
+.evidenceRail .evidenceCopy > span,
+.evidenceRail .evidenceList a > svg:first-child {
+  color: var(--courtroom-accent);
+}
+
+.page[data-phase="verdict"] .verdictCommand {
+  grid-area: command;
+  border-color: var(--courtroom-line);
+  background: #141411;
+}
+
+.page[data-phase="verdict"] .validatedBrief span,
+.page[data-phase="verdict"] .validatedBrief p {
+  color: var(--courtroom-muted);
+}
+
+.page[data-phase="verdict"] .validatedBrief strong {
+  color: var(--courtroom-text);
+}
+
+.page[data-phase="verdict"] .editButton {
+  border-color: var(--courtroom-line);
+  background: transparent;
+  color: var(--courtroom-text);
+}
+
+.page[data-phase="verdict"] .editButton:hover {
+  border-color: var(--courtroom-muted);
+  background: rgb(255 255 255 / 5%);
+}
+
+.page[data-phase="verdict"] .defenseButton {
+  border-color: #e34a38;
+  border-radius: 2px;
+  background: var(--verdict-stamp);
+  color: #ffffff;
+  box-shadow: 0 10px 28px rgb(194 56 42 / 26%);
+}
+
+.page[data-phase="verdict"] .editButton:focus-visible,
+.page[data-phase="verdict"] .defenseButton:focus-visible,
+.evidenceRail .evidenceList a:focus-visible {
+  outline-color: var(--courtroom-text);
+}
+
+@media (max-width: 1279px) and (min-width: 768px) {
+  .page[data-phase="verdict"] .verdictStage {
+    grid-template-areas:
+      "file document"
+      "jury jury"
+      "command command";
+    grid-template-columns: minmax(240px, 0.72fr) minmax(0, 1.28fr);
+    grid-template-rows: minmax(640px, auto) auto auto;
+  }
+
+  .evidenceRail {
+    display: grid;
+    grid-template-columns: minmax(260px, 0.78fr) minmax(0, 1.22fr);
+  }
+
+  .juryHeading,
+  .juryRoster {
+    grid-column: 1;
+  }
+
+  .juryHeading {
+    align-self: end;
+  }
+
+  .juryRoster {
+    border-right: 1px solid var(--courtroom-line);
+    border-bottom: 0;
+  }
+
+  .evidenceRail .evidencePanel {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    border-top: 0;
+  }
+}
+
+@media (min-width: 1280px) {
+  .page[data-phase="verdict"] .verdictStage {
+    height: clamp(720px, calc(100dvh - 156px), 860px);
+    min-height: 720px;
+  }
+}
+
+@media (max-width: 767px) {
+  .page[data-phase="verdict"] .roomFrame {
+    width: 100%;
+    padding-inline: var(--space-3);
+    background: var(--courtroom);
+  }
+
+  .page[data-phase="verdict"] .verdictStage {
+    grid-template-areas:
+      "document"
+      "command"
+      "file"
+      "jury";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .page[data-phase="verdict"] .verdictSummary {
+    min-height: 580px;
+    padding: var(--space-6) var(--space-5);
+  }
+
+  .documentMeta {
+    font-size: 0.5625rem;
+  }
+
+  .page[data-phase="verdict"] .verdictWord {
+    font-size: clamp(3.2rem, 18vw, 5rem);
+  }
+
+  .page[data-phase="verdict"] .verdictCopy p {
+    font-size: 1.05rem;
+  }
+
+  .page[data-phase="verdict"] .verdictCommand {
+    grid-area: command;
+  }
+
+  .page[data-phase="verdict"] .scorecard {
+    grid-area: file;
+    border-top: 1px solid var(--courtroom-line);
+    border-right: 0;
+  }
+
+  .evidenceRail {
+    display: block;
+    grid-area: jury;
+    border-top: 1px solid var(--courtroom-line);
+  }
+
+  .juryRoster li {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+
+  .jurorLens {
+    display: none;
+  }
+
+  .evidenceRail .evidencePanel {
+    overflow: visible;
+    border-top: 1px solid var(--courtroom-line);
+  }
+}
+
+/* Unified courtroom intake: the dark room persists while the working brief stays physical paper. */
+.page[data-phase="intake"],
+.page[data-phase="loading"] {
+  background:
+    radial-gradient(circle at 50% -15%, rgb(194 56 42 / 14%), transparent 38%),
+    linear-gradient(135deg, #0d0d0b, var(--courtroom) 48%, #15130f);
+  color: var(--courtroom-text);
+}
+
+.page[data-phase="intake"] .roomFrame,
+.page[data-phase="loading"] .roomFrame {
+  width: min(calc(100% - var(--space-8)), 1500px);
+  padding-inline: var(--space-5);
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 22%), transparent 20% 80%, rgb(0 0 0 / 22%)),
+    var(--courtroom);
+  box-shadow:
+    inset 1px 0 var(--courtroom-line),
+    inset -1px 0 var(--courtroom-line),
+    0 0 90px rgb(0 0 0 / 34%);
+}
+
+.page[data-phase="intake"] .workflow li,
+.page[data-phase="loading"] .workflow li {
+  color: var(--courtroom-muted);
+}
+
+.page[data-phase="intake"] .workflow li[data-state="current"],
+.page[data-phase="intake"] .workflow li[data-state="complete"],
+.page[data-phase="loading"] .workflow li[data-state="current"],
+.page[data-phase="loading"] .workflow li[data-state="complete"] {
+  color: var(--courtroom-text);
+}
+
+.page[data-phase="intake"] .workflow li[data-state="current"]::after,
+.page[data-phase="loading"] .workflow li[data-state="current"]::after {
+  background: var(--verdict-stamp);
+}
+
+.page[data-phase="intake"] .intakeWorkspace {
+  grid-template-areas: "docket document preview";
+  grid-template-columns: minmax(220px, 0.72fr) minmax(430px, 1.5fr) minmax(300px, 1fr);
+  min-height: clamp(680px, calc(100dvh - 156px), 820px);
+  border-color: var(--courtroom-line);
+  border-radius: 4px;
+  background: var(--courtroom);
+  box-shadow:
+    0 30px 80px rgb(0 0 0 / 42%),
+    0 0 0 1px rgb(0 0 0 / 55%);
+}
+
+.page[data-phase="intake"] .intakeForm {
+  grid-area: document;
+  min-height: 0;
+  overflow-y: auto;
+  padding: clamp(var(--space-6), 3.5vw, var(--space-10));
+  border: 0;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0 36px,
+      rgb(194 56 42 / 20%) 36px 37px,
+      transparent 37px
+    ),
+    radial-gradient(circle at 30% 20%, rgb(99 70 37 / 9%) 0 0.7px, transparent 0.9px) 0 0 /
+      7px 7px,
+    linear-gradient(155deg, var(--verdict-paper), #f7f0e3 58%, var(--verdict-paper-deep));
+  box-shadow:
+    inset 0 0 0 1px rgb(104 77 45 / 16%),
+    16px 0 38px rgb(0 0 0 / 18%),
+    -16px 0 38px rgb(0 0 0 / 18%);
+  color: var(--verdict-ink);
+}
+
+.intakeDocumentMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid rgb(26 23 19 / 22%);
+  color: rgb(26 23 19 / 56%);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.intakeDocumentMeta strong {
+  color: var(--verdict-ink);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+.page[data-phase="intake"] .intakeIntro {
+  margin-top: var(--space-3);
+}
+
+.page[data-phase="intake"] .intakeIntro h1,
+.page[data-phase="intake"] .fieldGroup textarea,
+.page[data-phase="intake"] .fieldGroup input,
+.page[data-phase="intake"] .secondaryButton {
+  color: var(--verdict-ink);
+}
+
+.page[data-phase="intake"] .intakeIntro p,
+.page[data-phase="intake"] .fieldGroup label,
+.page[data-phase="intake"] .characterCount,
+.page[data-phase="intake"] .hallLink,
+.page[data-phase="intake"] .privacyNotice {
+  color: rgb(26 23 19 / 66%);
+}
+
+.page[data-phase="intake"] .fieldGroup textarea,
+.page[data-phase="intake"] .fieldGroup input {
+  border-color: rgb(26 23 19 / 32%);
+  background: rgb(255 255 255 / 38%);
+}
+
+.page[data-phase="intake"] .fieldGroup textarea::placeholder,
+.page[data-phase="intake"] .fieldGroup input::placeholder {
+  color: rgb(26 23 19 / 70%);
+}
+
+.page[data-phase="intake"] .fieldGroup textarea:focus-visible,
+.page[data-phase="intake"] .fieldGroup input:focus-visible {
+  border-color: var(--verdict-ink);
+  outline-color: var(--verdict-stamp);
+  background: rgb(255 255 255 / 62%);
+}
+
+.page[data-phase="intake"] .primaryButton {
+  border-color: #e34a38;
+  border-radius: 2px;
+  background: var(--verdict-stamp);
+  color: #ffffff;
+  box-shadow: 0 10px 28px rgb(194 56 42 / 26%);
+}
+
+.page[data-phase="intake"] .primaryButton:disabled {
+  border-color: rgb(26 23 19 / 24%);
+  background: rgb(255 255 255 / 28%);
+  box-shadow: none;
+  color: rgb(26 23 19 / 62%);
+}
+
+.page[data-phase="intake"] .secondaryButton {
+  border-color: rgb(26 23 19 / 34%);
+  border-radius: 2px;
+  background: rgb(255 255 255 / 32%);
+}
+
+.page[data-phase="intake"] .primaryButton:focus-visible,
+.page[data-phase="intake"] .secondaryButton:focus-visible,
+.page[data-phase="intake"] .hallLink:focus-visible {
+  outline-color: var(--verdict-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .page[data-phase="intake"] .primaryButton:hover:not(:disabled) {
+    border-color: #d54031;
+    background: #ad3025;
+  }
+
+  .page[data-phase="intake"] .secondaryButton:hover {
+    border-color: rgb(26 23 19 / 52%);
+    background: rgb(255 255 255 / 58%);
+  }
+}
+
+.intakeDocumentFooter {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-top: var(--space-5);
+  margin-top: auto;
+  border-top: 1px solid rgb(26 23 19 / 18%);
+  color: rgb(26 23 19 / 52%);
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.intakeDocumentFooter strong {
+  color: var(--verdict-ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.intakeDocket {
+  display: flex;
+  min-width: 0;
+  grid-area: docket;
+  flex-direction: column;
+  padding: var(--space-6) var(--space-5);
+  border-right: 1px solid var(--courtroom-line);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 3%), transparent 44%),
+    var(--courtroom-raised);
+  color: var(--courtroom-text);
+}
+
+.docketMeta,
+.docketLead > span,
+.docketPanel > span,
+.docketStandard > span {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.docketMeta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--courtroom-line);
+  color: var(--courtroom-muted);
+}
+
+.docketMeta strong {
+  color: var(--courtroom-accent);
+  font-weight: 500;
+}
+
+.docketLead {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-8) 0 var(--space-6);
+}
+
+.docketLead > span,
+.docketPanel > span,
+.docketStandard > span {
+  color: var(--courtroom-muted);
+}
+
+.docketLead > strong {
+  max-width: 12ch;
+  color: var(--courtroom-text);
+  font-family: var(--font-sans);
+  font-size: clamp(1.55rem, 2.2vw, 2.15rem);
+  font-weight: 400;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.docketLead p {
+  max-width: 28ch;
+  margin: 0;
+  color: var(--courtroom-muted);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.docketPanel {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--courtroom-line);
+}
+
+.docketPanel ol {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.docketPanel li {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--courtroom-line);
+}
+
+.docketPanel li > i {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin-inline: auto;
+  background: var(--persona-vc);
+}
+
+.docketPanel li > i[data-shape="1"] {
+  border-radius: 50%;
+  background: var(--persona-customer);
+}
+
+.docketPanel li > i[data-shape="2"] {
+  width: 0;
+  height: 0;
+  border-right: 10px solid transparent;
+  border-bottom: 18px solid var(--persona-pm);
+  border-left: 10px solid transparent;
+  background: transparent;
+}
+
+.docketPanel li > span {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.docketPanel li strong {
+  overflow: hidden;
+  color: var(--courtroom-text);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.docketPanel li small {
+  color: var(--courtroom-muted);
+  font-size: 0.625rem;
+}
+
+.docketStandard {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-5);
+  margin-top: auto;
+}
+
+.docketStandard > strong {
+  color: var(--courtroom-text);
+  font-family: var(--font-sans);
+  font-size: 1.05rem;
+  font-weight: 400;
+}
+
+.docketStandard > i {
+  display: inline-flex;
+  width: fit-content;
+  padding: 5px 9px 6px;
+  border: 2px solid var(--verdict-stamp);
+  margin-top: var(--space-3);
+  color: var(--courtroom-accent);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+}
+
+.page[data-phase="intake"] .emptyProjection {
+  grid-area: preview;
+  border-left: 1px solid var(--courtroom-line);
+  background: var(--courtroom-raised);
+}
+
+.page[data-phase="intake"] .emptyProjection::before {
+  display: none;
+}
+
+.page[data-phase="loading"] .loadingStage {
+  grid-template-areas:
+    "rail lead"
+    "brief brief";
+  grid-template-columns: minmax(230px, 0.7fr) minmax(0, 1.55fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  border-color: var(--courtroom-line);
+  border-radius: 4px;
+  background: var(--courtroom);
+  box-shadow:
+    0 30px 80px rgb(0 0 0 / 42%),
+    0 0 0 1px rgb(0 0 0 / 55%);
+}
+
+.page[data-phase="loading"] .loadingLead {
+  align-self: stretch;
+  grid-area: lead;
+  align-content: end;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0 36px,
+      rgb(194 56 42 / 20%) 36px 37px,
+      transparent 37px
+    ),
+    radial-gradient(circle at 30% 20%, rgb(99 70 37 / 9%) 0 0.7px, transparent 0.9px) 0 0 /
+      7px 7px,
+    linear-gradient(155deg, var(--verdict-paper), #f7f0e3 58%, var(--verdict-paper-deep));
+  box-shadow:
+    inset 0 0 0 1px rgb(104 77 45 / 16%),
+    -16px 0 38px rgb(0 0 0 / 18%);
+}
+
+.page[data-phase="loading"] .loadingLead::before {
+  border-color: rgb(194 56 42 / 22%);
+  background:
+    radial-gradient(circle, rgb(194 56 42 / 12%), transparent 44%),
+    repeating-radial-gradient(circle, transparent 0 40px, rgb(194 56 42 / 8%) 41px 42px);
+  box-shadow: 0 0 80px rgb(194 56 42 / 8%);
+}
+
+.page[data-phase="loading"] .loadingLead::after {
+  background: linear-gradient(90deg, transparent, rgb(194 56 42 / 78%), transparent);
+  box-shadow: 0 0 20px rgb(194 56 42 / 42%);
+}
+
+.page[data-phase="loading"] .loadingLead > span {
+  color: var(--verdict-ink);
+}
+
+.page[data-phase="loading"] .loadingLead p {
+  color: rgb(26 23 19 / 66%);
+}
+
+.page[data-phase="loading"] .stageRail {
+  align-self: stretch;
+  grid-area: rail;
+  grid-template-columns: 1fr;
+  align-content: center;
+  gap: 0;
+  padding: var(--space-8) var(--space-6);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 3%), transparent 44%),
+    var(--courtroom-raised);
+}
+
+.page[data-phase="loading"] .stageRail li {
+  min-height: 64px;
+  grid-template-columns: 32px minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  gap: var(--space-3);
+  padding: 0;
+  border-top: 0;
+  border-left: 1px solid var(--courtroom-line);
+  color: var(--courtroom-muted);
+  text-align: left;
+}
+
+.page[data-phase="loading"] .stageRail li[data-state="active"],
+.page[data-phase="loading"] .stageRail li[data-state="complete"] {
+  color: var(--courtroom-text);
+}
+
+.page[data-phase="loading"] .stageMarker {
+  margin: 0 0 0 -16px;
+  border-color: var(--courtroom-line);
+  background: var(--courtroom-raised);
+}
+
+.page[data-phase="loading"] .stageRail li[data-state="active"] .stageMarker {
+  border-color: var(--courtroom-accent);
+  color: var(--courtroom-accent);
+}
+
+.page[data-phase="loading"] .lockedBrief {
+  grid-area: brief;
+  border-color: var(--courtroom-line);
+  background: #141411;
+}
+
+.page[data-phase="loading"] .lockedBrief span {
+  color: var(--courtroom-muted);
+}
+
+.page[data-phase="loading"] .lockedBrief strong {
+  color: var(--courtroom-text);
+}
+
+.page[data-phase="loading"] .lockedBrief .secondaryButton {
+  border-color: var(--courtroom-line);
+  background: transparent;
+  color: var(--courtroom-text);
+}
+
+.page[data-phase="loading"] .lockedBrief .secondaryButton:focus-visible {
+  outline-color: var(--courtroom-text);
+}
+
+@media (max-width: 1279px) and (min-width: 768px) {
+  .page[data-phase="intake"] .intakeWorkspace {
+    grid-template-areas:
+      "docket document"
+      "preview preview";
+    grid-template-columns: minmax(220px, 0.62fr) minmax(440px, 1.38fr);
+    grid-template-rows: minmax(650px, auto) minmax(520px, auto);
+  }
+
+  .page[data-phase="intake"] .emptyProjection {
+    border-top: 1px solid var(--courtroom-line);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .page[data-phase="intake"] .roomFrame,
+  .page[data-phase="loading"] .roomFrame {
+    width: 100%;
+    padding-inline: var(--space-3);
+    background: var(--courtroom);
+  }
+
+  .page[data-phase="intake"] .intakeWorkspace {
+    display: grid;
+    grid-template-areas:
+      "document"
+      "preview"
+      "docket";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .page[data-phase="intake"] .intakeForm {
+    min-height: auto;
+    gap: var(--space-4);
+    overflow: visible;
+    padding: var(--space-6) var(--space-5);
+    background:
+      linear-gradient(
+        90deg,
+        transparent 0 24px,
+        rgb(194 56 42 / 18%) 24px 25px,
+        transparent 25px
+      ),
+      radial-gradient(circle at 30% 20%, rgb(99 70 37 / 9%) 0 0.7px, transparent 0.9px) 0
+        0 / 7px 7px,
+      linear-gradient(155deg, var(--verdict-paper), #f7f0e3 58%, var(--verdict-paper-deep));
+  }
+
+  .intakeDocumentMeta {
+    font-size: 0.5625rem;
+  }
+
+  .intakeDocumentFooter {
+    margin-top: var(--space-4);
+  }
+
+  .page[data-phase="intake"] .emptyProjection {
+    min-height: 360px;
+    border-top: 1px solid var(--courtroom-line);
+    border-left: 0;
+  }
+
+  .intakeDocket {
+    min-height: 0;
+    padding: var(--space-6) var(--space-5);
+    border-top: 1px solid var(--courtroom-line);
+    border-right: 0;
+  }
+
+  .docketLead > strong {
+    font-size: 1.75rem;
+  }
+
+  .docketLead {
+    padding: var(--space-6) 0 var(--space-5);
+  }
+
+  .docketPanel li {
+    padding: var(--space-2) 0;
+  }
+
+  .docketStandard {
+    margin-top: var(--space-5);
+  }
+
+  .page[data-phase="loading"] .loadingStage {
+    display: grid;
+    grid-template-areas:
+      "lead"
+      "rail"
+      "brief";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .page[data-phase="loading"] .loadingLead {
+    min-height: 430px;
+  }
+
+  .page[data-phase="loading"] .stageRail {
+    padding: var(--space-6) var(--space-5);
+  }
+
+  .page[data-phase="loading"] .lockedBrief {
+    border-top: 1px solid var(--courtroom-line);
+  }
+}
+
+/* The persistent WebGL room now owns the page backdrop. Content remains a
+   translucent evidence desk so the same space survives every workflow state. */
+.page[data-phase="intake"],
+.page[data-phase="loading"],
+.page[data-phase="verdict"] {
+  background: transparent;
+}
+
+.page[data-phase="intake"] .roomFrame,
+.page[data-phase="loading"] .roomFrame,
+.page[data-phase="verdict"] .roomFrame {
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 28%), transparent 18% 82%, rgb(0 0 0 / 28%)),
+    rgb(17 17 15 / 91%);
+  backdrop-filter: blur(9px);
+}
+
+/* Once the brief enters the chamber, collapse the opening stage while keeping
+   the root WebGL room alive behind the workflow. */
+.page[data-phase="loading"] > [data-landing-hero],
+.page[data-phase="verdict"] > [data-landing-hero] {
+  display: none;
+}
+
+/* Continuous courtroom system ------------------------------------------------
+   Intake, analysis and verdict now read as one live chamber instead of a dark
+   hero followed by a separate cream document application. */
+.page[data-phase="intake"],
+.page[data-phase="loading"],
+.page[data-phase="verdict"] {
+  --chamber-panel: rgb(13 13 11 / 78%);
+  --chamber-panel-strong: rgb(18 18 15 / 92%);
+  --chamber-field: rgb(5 5 4 / 58%);
+  --chamber-line: rgb(243 238 227 / 18%);
+  --chamber-line-hot: rgb(229 104 88 / 72%);
+  background: transparent;
+  color-scheme: dark;
+}
+
+.page[data-phase="intake"] .roomFrame,
+.page[data-phase="loading"] .roomFrame,
+.page[data-phase="verdict"] .roomFrame {
+  background:
+    radial-gradient(circle at 50% 25%, rgb(200 149 39 / 5%), transparent 34%),
+    linear-gradient(90deg, rgb(0 0 0 / 44%), transparent 22% 78%, rgb(0 0 0 / 44%)),
+    rgb(8 8 7 / 52%);
+  backdrop-filter: blur(12px) saturate(112%);
+}
+
+.page[data-phase="intake"] .intakeWorkspace,
+.page[data-phase="loading"] .loadingStage,
+.page[data-phase="verdict"] .verdictStage {
+  border-color: var(--chamber-line);
+  background: rgb(8 8 7 / 26%);
+  box-shadow:
+    0 34px 90px rgb(0 0 0 / 58%),
+    inset 0 1px rgb(255 255 255 / 4%);
+  backdrop-filter: blur(14px);
+}
+
+.page[data-phase="intake"] .intakeForm,
+.page[data-phase="loading"] .loadingLead,
+.page[data-phase="verdict"] .verdictSummary {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / 6%), transparent 38%),
+    radial-gradient(circle at 76% 18%, rgb(49 91 232 / 9%), transparent 32%),
+    var(--chamber-panel);
+  box-shadow:
+    inset 1px 0 var(--chamber-line),
+    inset -1px 0 var(--chamber-line),
+    0 0 42px rgb(0 0 0 / 20%);
+  color: var(--courtroom-text);
+}
+
+/* The paper-era loading colors still sat earlier in the cascade and made the
+   status copy nearly black after the chamber became translucent. Keep this
+   foreground explicit so the live WebGL scene can change without reducing
+   legibility. */
+.page[data-phase="loading"] .loadingLead > span {
+  color: #f6f1e7;
+  font-family: var(--font-sans);
+  font-size: clamp(1.85rem, 3vw, 2.8rem);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  text-shadow:
+    0 2px 3px rgb(0 0 0 / 88%),
+    0 0 28px rgb(0 0 0 / 72%);
+}
+
+.page[data-phase="loading"] .loadingLead p {
+  color: #c9c2b7;
+  font-size: clamp(1rem, 1.3vw, 1.15rem);
+  font-weight: 450;
+  line-height: 1.5;
+  text-shadow:
+    0 1px 2px rgb(0 0 0 / 92%),
+    0 0 22px rgb(0 0 0 / 72%);
+}
+
+.page[data-phase="loading"] .stageRail li {
+  color: #8f897f;
+}
+
+.page[data-phase="loading"] .stageRail li[data-state="active"],
+.page[data-phase="loading"] .stageRail li[data-state="complete"] {
+  color: #ece7dd;
+}
+
+.page[data-phase="loading"] .stageRail li[data-state="active"] > :last-child {
+  font-weight: 600;
+}
+
+.page[data-phase="intake"] .intakeForm::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(
+    420px circle at var(--spot-x, 50%) var(--spot-y, 35%),
+    rgb(229 104 88 / 12%),
+    transparent 68%
+  );
+  content: "";
+  opacity: var(--spot-opacity, 0);
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+
+.intakeDocumentMeta,
+.documentMeta,
+.intakeDocumentFooter {
+  border-color: var(--chamber-line);
+  color: var(--courtroom-muted);
+}
+
+.intakeDocumentMeta strong,
+.documentMeta strong,
+.intakeDocumentFooter strong,
+.documentSeal strong,
+.juryHeading strong,
+.docketLead > strong,
+.docketStandard > strong,
+.page[data-phase="intake"] .intakeIntro h1,
+.page[data-phase="verdict"] .verdictCopy p {
+  color: var(--courtroom-text);
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.page[data-phase="intake"] .intakeIntro h1 {
+  max-width: 12ch;
+  font-size: clamp(2.7rem, 4.5vw, 5rem);
+  line-height: 0.94;
+}
+
+.page[data-phase="intake"] .intakeIntro p,
+.page[data-phase="intake"] .fieldGroup label,
+.page[data-phase="intake"] .characterCount,
+.page[data-phase="intake"] .hallLink,
+.page[data-phase="intake"] .privacyNotice,
+.page[data-phase="verdict"] .verdictSummary .panelLabel,
+.page[data-phase="verdict"] .verdictCopy span,
+.documentSeal {
+  color: var(--courtroom-muted);
+}
+
+.page[data-phase="intake"] .fieldGroup textarea,
+.page[data-phase="intake"] .fieldGroup input {
+  border-color: var(--chamber-line);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 3%), transparent),
+    var(--chamber-field);
+  color: var(--courtroom-text);
+  box-shadow: inset 0 1px rgb(0 0 0 / 32%);
+}
+
+.page[data-phase="intake"] .fieldGroup textarea::placeholder,
+.page[data-phase="intake"] .fieldGroup input::placeholder {
+  color: rgb(170 163 151 / 72%);
+}
+
+.page[data-phase="intake"] .fieldGroup textarea:focus-visible,
+.page[data-phase="intake"] .fieldGroup input:focus-visible {
+  border-color: var(--chamber-line-hot);
+  outline-color: rgb(229 104 88 / 54%);
+  background: rgb(8 8 7 / 82%);
+  box-shadow: 0 0 30px rgb(229 104 88 / 8%);
+}
+
+.page[data-phase="intake"] .secondaryButton {
+  border-color: var(--chamber-line);
+  background: rgb(255 255 255 / 3%);
+  color: var(--courtroom-text);
+}
+
+.page[data-phase="intake"] .primaryButton:disabled {
+  border-color: var(--chamber-line);
+  background: rgb(255 255 255 / 4%);
+  color: var(--courtroom-muted);
+}
+
+.page[data-phase="intake"] .privacyNotice {
+  border-color: rgb(200 149 39 / 24%);
+  background: rgb(200 149 39 / 7%);
+}
+
+.intakeDocket,
+.page[data-phase="intake"] .emptyProjection,
+.page[data-phase="loading"] .stageRail,
+.page[data-phase="loading"] .lockedBrief,
+.page[data-phase="verdict"] .scorecard,
+.evidenceRail {
+  border-color: var(--chamber-line);
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 4%), transparent 44%),
+    var(--chamber-panel-strong);
+}
+
+.docketLead > strong {
+  font-size: clamp(1.65rem, 2.1vw, 2.35rem);
+  line-height: 1.02;
+}
+
+.docketPanel li {
+  display: block;
+  padding: 0;
+  border-bottom: 1px solid var(--chamber-line);
+}
+
+.docketPanel li button {
+  display: grid;
+  width: 100%;
+  min-height: 60px;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
+  border-left: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 220ms var(--ease-enter);
+}
+
+.docketPanel li button > i {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin-inline: auto;
+  background: var(--persona-vc);
+  box-shadow: 0 0 18px rgb(49 91 232 / 22%);
+}
+
+.docketPanel li button > i[data-shape="1"] {
+  border-radius: 50%;
+  background: var(--persona-customer);
+  box-shadow: 0 0 18px rgb(200 149 39 / 22%);
+}
+
+.docketPanel li button > i[data-shape="2"] {
+  width: 0;
+  height: 0;
+  border-right: 10px solid transparent;
+  border-bottom: 18px solid var(--persona-pm);
+  border-left: 10px solid transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.docketPanel li button > span {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.docketPanel li button b {
+  color: var(--courtroom-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  opacity: 0;
+  transform: translate(-4px, 4px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.docketPanel li button[data-active] {
+  border-color: var(--courtroom-accent);
+  background: linear-gradient(90deg, rgb(229 104 88 / 13%), transparent);
+  transform: translateX(4px);
+}
+
+.docketPanel li button[data-active] b,
+.docketPanel li button:hover b {
+  opacity: 1;
+  transform: none;
+}
+
+.docketPanel li button:hover {
+  background-color: rgb(255 255 255 / 4%);
+}
+
+.docketPanel li button:focus-visible {
+  outline: 2px solid var(--courtroom-accent);
+  outline-offset: -2px;
+}
+
+.docketPanel li button strong,
+.docketPanel li button small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.docketPanel li button strong {
+  color: var(--courtroom-text);
+  font-size: 0.75rem;
+  font-weight: 560;
+}
+
+.docketPanel li button small {
+  color: var(--courtroom-muted);
+  font-size: 0.625rem;
+}
+
+.page[data-phase="intake"] .emptyProjection {
+  background:
+    radial-gradient(circle at 50% 80%, rgb(229 104 88 / 9%), transparent 36%),
+    linear-gradient(180deg, rgb(255 255 255 / 3%), transparent),
+    rgb(10 10 8 / 62%);
+}
+
+.page[data-phase="verdict"] .verdictSummary:focus-visible {
+  outline-color: var(--courtroom-accent);
+}
+
+.page[data-phase="verdict"] .verdictWord {
+  box-shadow:
+    inset 0 0 0 3px rgb(14 14 12 / 92%),
+    inset 0 0 0 5px currentColor,
+    0 0 42px color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.page[data-phase="verdict"] .verdictCopy {
+  border-color: var(--chamber-line);
+}
+
+.page[data-phase="verdict"] .verdictCopy p {
+  font-size: clamp(1.08rem, 1.45vw, 1.3rem);
+  line-height: 1.45;
+}
+
+.documentSeal i {
+  box-shadow:
+    inset 0 0 0 3px rgb(14 14 12 / 94%),
+    inset 0 0 0 4px var(--verdict-stamp);
+}
+
+@media (max-width: 767px) {
+  .page[data-phase="verdict"] .verdictStage {
+    min-height: 0;
+  }
+
+  .page[data-phase="verdict"] .verdictSummary {
+    width: 100%;
+    height: clamp(390px, calc(100dvh - 360px), 460px);
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--space-5);
+    scrollbar-gutter: stable;
+  }
+
+  .page[data-phase="intake"] .intakeForm,
+  .page[data-phase="loading"] .loadingLead,
+  .page[data-phase="verdict"] .verdictSummary {
+    background:
+      linear-gradient(145deg, rgb(255 255 255 / 6%), transparent 38%),
+      rgb(13 13 11 / 94%);
+  }
+
+  .page[data-phase="intake"] .intakeIntro h1 {
+    font-size: clamp(2.45rem, 14vw, 4rem);
+  }
+
+  .page[data-phase="intake"] .emptyProjection,
+  .intakeDocket,
+  .page[data-phase="loading"] .stageRail,
+  .page[data-phase="loading"] .lockedBrief {
+    background: rgb(15 15 13 / 92%);
+  }
+}

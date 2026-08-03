@@ -1,0 +1,57 @@
+name: Product feedback
+description: Tell us what PitchSlayer got right, wrong, or made unclear.
+title: "[Feedback]: "
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for pressure-testing PitchSlayer. Please do not include confidential pitch details, credentials, or personal data.
+  - type: dropdown
+    id: stage
+    attributes:
+      label: How far did you get?
+      options:
+        - Landing page only
+        - Initial verdict
+        - One or more defense rounds
+        - Survival report
+    validations:
+      required: true
+  - type: textarea
+    id: useful
+    attributes:
+      label: What was genuinely useful?
+      placeholder: One concrete moment is more helpful than a general rating.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What felt wrong, generic, or unfair?
+      description: If a score seemed unjustified, name the dimension and the evidence the system missed.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What is the single most important change?
+    validations:
+      required: true
+  - type: dropdown
+    id: reuse
+    attributes:
+      label: Would you use PitchSlayer for a real rehearsal?
+      options:
+        - Yes
+        - Maybe, after changes
+        - No
+    validations:
+      required: true
+  - type: checkboxes
+    id: boundary
+    attributes:
+      label: Data boundary
+      options:
+        - label: I confirm this report contains no confidential or sensitive information.
+          required: true

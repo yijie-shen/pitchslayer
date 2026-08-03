@@ -1,0 +1,234 @@
+.page {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 12% 4%, rgb(150 57 41 / 10%), transparent 28rem),
+    var(--courtroom-bg);
+  color: var(--courtroom-text);
+}
+
+.shell {
+  width: min(1120px, calc(100% - 2 * var(--space-6)));
+  margin-inline: auto;
+}
+
+.hero {
+  max-width: 840px;
+  padding: clamp(4rem, 8vw, 7.5rem) 0 clamp(3rem, 6vw, 5rem);
+}
+
+.hero > span,
+.sectionHeading > span,
+.footer > span {
+  color: var(--courtroom-accent);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  max-width: 760px;
+  margin: var(--space-4) 0;
+  font-size: clamp(2.5rem, 6vw, 5.5rem);
+  letter-spacing: -0.055em;
+  line-height: 0.95;
+}
+
+.hero p,
+.section p,
+.limitList,
+.footer p {
+  color: var(--courtroom-muted);
+  line-height: 1.7;
+}
+
+.hero p {
+  max-width: 760px;
+  margin: 0;
+  font-size: clamp(1rem, 2vw, 1.2rem);
+}
+
+.section {
+  padding: clamp(2.75rem, 6vw, 5rem) 0;
+  border-top: 1px solid var(--courtroom-line);
+}
+
+.sectionHeading {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.sectionHeading h2 {
+  margin: 0;
+  font-size: clamp(1.55rem, 3vw, 2.5rem);
+  letter-spacing: -0.035em;
+}
+
+.dimensionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border: 1px solid var(--courtroom-line);
+  background: var(--courtroom-line);
+}
+
+.dimensionGrid article {
+  min-height: 190px;
+  padding: var(--space-6);
+  background: rgb(255 255 255 / 2%);
+}
+
+.dimensionGrid article:last-child {
+  grid-column: 1 / -1;
+}
+
+.dimensionGrid article > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.dimensionGrid h3,
+.formulaGrid h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.dimensionGrid strong {
+  color: var(--courtroom-accent);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.anchorList,
+.limitList {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.anchorList li {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--courtroom-line);
+}
+
+.anchorList strong {
+  color: var(--courtroom-accent);
+  font-family: var(--font-mono);
+}
+
+.formulaGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.formulaGrid article {
+  padding: var(--space-6);
+  border: 1px solid var(--courtroom-line);
+  background: rgb(255 255 255 / 2%);
+}
+
+.formulaGrid code {
+  display: block;
+  padding: var(--space-4);
+  margin-top: var(--space-5);
+  overflow-wrap: anywhere;
+  border-left: 2px solid var(--courtroom-accent);
+  background: rgb(0 0 0 / 22%);
+  color: var(--courtroom-text);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
+.assumptionNote {
+  max-width: 840px;
+  padding: var(--space-4) var(--space-5);
+  margin: var(--space-5) 0 0;
+  border-left: 2px solid var(--courtroom-accent);
+  background: rgb(150 57 41 / 8%);
+  font-size: 0.9rem;
+}
+
+.choiceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+
+.choiceGrid article {
+  padding: var(--space-5);
+  border: 1px solid var(--courtroom-line);
+  background: rgb(255 255 255 / 2%);
+}
+
+.choiceGrid strong {
+  color: var(--courtroom-text);
+}
+
+.choiceGrid p {
+  margin-bottom: 0;
+}
+
+.limitList {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.limitList li {
+  padding-left: var(--space-5);
+  border-left: 2px solid var(--courtroom-accent);
+}
+
+.footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: clamp(3rem, 6vw, 5rem) 0;
+  border-top: 1px solid var(--courtroom-line);
+}
+
+.footer p {
+  max-width: 760px;
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .shell {
+    width: min(100% - 2 * var(--space-4), 1120px);
+  }
+
+  .dimensionGrid,
+  .formulaGrid,
+  .choiceGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .dimensionGrid article:last-child {
+    grid-column: auto;
+  }
+
+  .sectionHeading {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+
+  .anchorList li {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,12 @@
+.next
+node_modules
+output
+design-references
+test-results
+playwright-report
+coverage
+e2e
+tests
+*.log
+.env*
+public/assets/projection-room.png

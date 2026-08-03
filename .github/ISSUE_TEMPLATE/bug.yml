@@ -1,0 +1,44 @@
+name: Bug report
+description: Report a reproducible problem in the live demo or repository.
+title: "[Bug]: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please remove private pitch text, API keys, and personal information from screenshots or logs.
+  - type: input
+    id: page
+    attributes:
+      label: Page or step
+      placeholder: https://pitchslayer.vercel.app/arena or "round 2"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps
+      placeholder: |
+        1. Open ...
+        2. Select ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
+      placeholder: Safari 19 on iPhone 16
+    validations:
+      required: true

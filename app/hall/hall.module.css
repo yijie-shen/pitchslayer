@@ -1,0 +1,246 @@
+.page {
+  position: relative;
+  min-height: 100vh;
+  padding: clamp(var(--space-4), 3vw, var(--space-8));
+  background:
+    radial-gradient(circle at 50% -20%, rgb(194 56 42 / 12%), transparent 38%),
+    linear-gradient(135deg, #0d0d0b, var(--courtroom) 52%, #15130f);
+  color: var(--courtroom-text);
+}
+
+.shell {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 60ch;
+  margin: clamp(var(--space-6), 5vw, var(--space-9)) 0 clamp(var(--space-6), 4vw, var(--space-8));
+}
+
+.eyebrow {
+  color: var(--courtroom-accent);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.intro h1 {
+  font-family: var(--font-sans);
+  margin: 0;
+  color: var(--courtroom-text);
+  font-size: clamp(1.9rem, 3.6vw, 2.9rem);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+}
+
+.intro p {
+  margin: 0;
+  color: var(--courtroom-muted);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-2);
+  color: var(--courtroom-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+}
+
+.grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
+  padding-bottom: var(--space-8);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-4);
+  padding: clamp(var(--space-4), 2.4vw, var(--space-6));
+  border: 1px solid rgb(231 220 198 / 28%);
+  border-radius: 2px;
+  background:
+    radial-gradient(circle at 30% 20%, rgb(99 70 37 / 7%) 0 0.7px, transparent 0.9px) 0 0 / 7px 7px,
+    linear-gradient(155deg, #f7f1e6, var(--verdict-paper));
+  box-shadow: 0 18px 44px rgb(0 0 0 / 28%);
+}
+
+.brief {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.brief span {
+  color: var(--text-muted, rgb(27 25 22 / 45%));
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.brief p {
+  margin: 0;
+  color: var(--text-primary, #1b1916);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.verdictRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line-soft, rgb(27 25 22 / 12%));
+  border-bottom: 1px solid var(--line-soft, rgb(27 25 22 / 12%));
+}
+
+.word {
+  display: inline-block;
+  padding: 5px 13px 7px;
+  border: 2px solid currentColor;
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 1.5px var(--surface),
+    inset 0 0 0 3px currentColor;
+  transform: rotate(-2deg);
+  font-family: var(--font-mono);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+
+.word[data-verdict="build"] {
+  color: var(--status-positive-text, #2f7a3d);
+}
+
+.word[data-verdict="pivot"] {
+  color: var(--status-warning-text, #9a6d0b);
+}
+
+.word[data-verdict="kill"] {
+  color: var(--status-danger-text, #c2382a);
+}
+
+.truth {
+  margin: 0;
+  color: var(--text-secondary, rgb(27 25 22 / 66%));
+  font-size: 0.875rem;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.scores {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-2);
+}
+
+.score {
+  display: grid;
+  gap: 4px;
+  padding: var(--space-2);
+  border-radius: 8px;
+  background: rgb(27 25 22 / 4%);
+  text-align: center;
+}
+
+.score dt {
+  color: var(--text-muted, rgb(27 25 22 / 42%));
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.score dd {
+  margin: 0;
+  color: var(--text-primary, #1b1916);
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.reveal {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-left: 2px solid var(--accent, #9a6d0b);
+  border-radius: 0 8px 8px 0;
+  background: rgb(154 109 11 / 8%);
+}
+
+.reveal span {
+  color: var(--accent, #9a6d0b);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.reveal strong {
+  color: var(--text-primary, #1b1916);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.reveal p {
+  margin: 0;
+  color: var(--text-secondary, rgb(27 25 22 / 62%));
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.reveal a {
+  width: fit-content;
+  margin-top: var(--space-1);
+  color: var(--text-secondary, rgb(27 25 22 / 72%));
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.45;
+  text-underline-offset: 3px;
+}
+
+.reveal a:hover {
+  color: var(--text-primary, #1b1916);
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) 0 var(--space-8);
+  border-top: 1px solid var(--courtroom-line);
+}
+
+.footer p {
+  flex: 1;
+  min-width: 240px;
+  margin: 0;
+  color: var(--courtroom-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-radius: 2px;
+  background: var(--verdict-stamp);
+  color: #ffffff;
+  font-weight: 500;
+  text-decoration: none;
+}

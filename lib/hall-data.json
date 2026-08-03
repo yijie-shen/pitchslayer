@@ -1,0 +1,94 @@
+{
+  "generatedAt": "2026-07-17",
+  "model": "deepseek-v4-pro",
+  "cases": [
+    {
+      "id": "grocery",
+      "reveal": "Webvan (1999–2001)",
+      "outcome": "Webvan Group filed for Chapter 11 protection on July 13, 2001.",
+      "source": {
+        "label": "Webvan Group's own Form 8-K, Item 3: Bankruptcy",
+        "url": "https://www.sec.gov/Archives/edgar/data/1092657/000102140801504054/0001021408-01-504054-index.htm",
+        "asOf": "2001-07-13"
+      },
+      "brief": "Build a nationwide same-day online grocery service by constructing our own automated warehouses and a fleet of delivery trucks across many cities up front, before proving demand in a single market.",
+      "targetUser": "Urban households, most on dial-up internet",
+      "verdict": "PIVOT",
+      "brutalTruth": "Building nationwide before proving demand in a single market is a recipe for disaster, especially with razor-thin margins, dial-up internet, and entrenched competitors. Incremental scaling is essential.",
+      "scorecard": {
+        "pain": 5,
+        "differentiation": 4,
+        "feasibility": 2,
+        "substitutionResistance": 3,
+        "demoPotential": 6
+      },
+      "recommendedPivot": "Start with a single dense urban market to test demand, refine operations, and prove unit economics before expanding."
+    },
+    {
+      "id": "rental",
+      "reveal": "Blockbuster (~2000)",
+      "outcome": "Blockbuster filed for Chapter 11 on September 23, 2010, reporting nearly $1B in debt before its proposed recapitalization.",
+      "source": {
+        "label": "Blockbuster Chapter 11 announcement filed with the SEC",
+        "url": "https://www.sec.gov/Archives/edgar/data/1085734/000119312510215765/dex991.htm",
+        "asOf": "2010-09-23"
+      },
+      "brief": "Keep defending our national chain of physical media-rental stores, where a large share of profit comes from late fees, rather than launch our own no-late-fee mail or online subscription.",
+      "targetUser": "Households renting movies for the evening",
+      "verdict": "KILL",
+      "brutalTruth": "Defending a business model built on customer resentment is a losing proposition. The mail subscription upstart directly addresses the core pain points, and customers will abandon stores.",
+      "scorecard": {
+        "pain": 9,
+        "differentiation": 2,
+        "feasibility": 3,
+        "substitutionResistance": 2,
+        "demoPotential": 1
+      },
+      "recommendedPivot": "Launch your own no-late-fee mail/online subscription service immediately, leveraging existing brand and inventory while migrating customers away from the punitive late-fee model."
+    },
+    {
+      "id": "film",
+      "reveal": "Kodak (1975 onward)",
+      "outcome": "Kodak and its U.S. subsidiaries filed for Chapter 11 on January 19, 2012; Kodak said digital businesses generated about 75% of 2011 revenue.",
+      "source": {
+        "label": "Kodak's own Form 8-K press release announcing Chapter 11",
+        "url": "https://www.sec.gov/Archives/edgar/data/31235/000119312512016443/d285282dex991.htm",
+        "asOf": "2012-01-19"
+      },
+      "brief": "We are the dominant film-photography company and we invented an early digital image sensor. Shelve it to protect our high-margin film business, rather than lead the shift to digital capture.",
+      "targetUser": "Everyday consumers who take photographs",
+      "verdict": "KILL",
+      "brutalTruth": "Shelving digital to protect film margins is a textbook error. The substitute is on an inevitable improvement curve and competitors without legacy revenue will adopt it. Your dominance today becomes irrelevance tomorrow.",
+      "scorecard": {
+        "pain": 6,
+        "differentiation": 3,
+        "feasibility": 7,
+        "substitutionResistance": 3,
+        "demoPotential": 8
+      },
+      "recommendedPivot": "Spin out the digital sensor unit with freedom to cannibalize, or launch digital cameras as a premium brand while managing film decline."
+    },
+    {
+      "id": "streaming",
+      "reveal": "Netflix (2007)",
+      "outcome": "Netflix introduced instant watching for PCs in January 2007 and said it planned to broaden the feature to more platforms and partners.",
+      "source": {
+        "label": "Netflix 2007 Form 10-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1065280/000119312508040378/d10k.htm",
+        "asOf": "2007-12-31"
+      },
+      "brief": "Launch instant internet streaming to our subscribers now, while home bandwidth is rising fast, moving first before incumbents who are structurally unable to abandon their physical stores. Accept that streaming will eventually replace our own DVD mail business.",
+      "targetUser": "Subscribers who watch movies and shows at home",
+      "verdict": "BUILD",
+      "brutalTruth": "The mail delay is a real friction and broadband trends make streaming viable. Incumbents are structurally paralyzed, giving you a first-mover window to capture demand for instant access. Accepting cannibalization of DVD mail is inevitable.",
+      "scorecard": {
+        "pain": 8,
+        "differentiation": 6,
+        "feasibility": 9,
+        "substitutionResistance": 3,
+        "demoPotential": 9
+      },
+      "recommendedPivot": ""
+    }
+  ]
+}

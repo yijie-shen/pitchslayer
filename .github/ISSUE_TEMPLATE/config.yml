@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Try the live demo
+    url: https://pitchslayer.vercel.app
+    about: Reproduce the issue on the current production build.
+  - name: Read the scoring methodology
+    url: https://pitchslayer.vercel.app/methodology
+    about: Review the rubric, weights, formulas, and limitations before challenging a score.

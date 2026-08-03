@@ -1,0 +1,102 @@
+.errorMessage {
+  flex-basis: 100%;
+  color: #f3a79f;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.dialog {
+  width: min(92vw, 30rem);
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 4px;
+  background: #171512;
+  color: #f4efe4;
+  box-shadow: 0 30px 90px rgb(0 0 0 / 55%);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 72%);
+  backdrop-filter: blur(5px);
+}
+
+.dialogBody {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.5rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.5rem;
+  color: #d95549;
+  font-family: var(--font-ibm-plex-mono), "SF Mono", monospace;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.dialogCopy h2 {
+  margin: 0;
+  color: #f4efe4;
+  font-size: clamp(1.35rem, 5vw, 1.8rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.hint,
+.hintSub {
+  margin: 0.65rem 0 0;
+  color: #c7beb2;
+  line-height: 1.55;
+}
+
+.hintSub {
+  color: #8f877d;
+  font-size: 0.8125rem;
+}
+
+.dialogActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.625rem;
+}
+
+.openButton,
+.closeButton {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1rem;
+  border-radius: 3px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.openButton {
+  border: 1px solid #bd3328;
+  background: #bd3328;
+  color: #ffffff;
+}
+
+.closeButton {
+  border: 1px solid rgb(255 255 255 / 24%);
+  background: transparent;
+  color: #f4efe4;
+}
+
+.openButton:focus-visible,
+.closeButton:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 420px) {
+  .dialogActions {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,165 @@
+.dialog {
+  width: min(440px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid rgb(243 238 227 / 24%);
+  border-radius: 3px;
+  overflow: auto;
+  background: #12110e;
+  box-shadow:
+    0 30px 90px rgb(0 0 0 / 70%),
+    inset 0 0 0 1px rgb(0 0 0 / 60%);
+  color: #f3eee3;
+}
+
+.errorMessage {
+  width: 100%;
+  min-width: 100% !important;
+  flex-basis: 100%;
+  padding: 8px 10px;
+  border-left: 2px solid #d54a3b;
+  background: rgb(194 56 42 / 12%);
+  color: #f0b5ad;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.dialog::backdrop {
+  background: rgb(8 8 7 / 88%);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.dialogBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+}
+
+.dialogCopy {
+  display: grid;
+  gap: 5px;
+}
+
+.eyebrow,
+.dialogCopy h2,
+.hint,
+.hintSub {
+  margin: 0;
+}
+
+.eyebrow {
+  color: #d54a3b;
+  font-family: var(--font-ibm-plex-mono), "SF Mono", Menlo, monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.dialogCopy h2 {
+  color: #f3eee3;
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-size: 1.65rem;
+  font-weight: 400;
+  line-height: 1.08;
+}
+
+.cardImage {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  border: 1px solid rgb(243 238 227 / 24%);
+  border-radius: 2px;
+  object-fit: contain;
+  box-shadow: 0 20px 52px rgb(0 0 0 / 48%);
+  /* Let WeChat / mobile webviews expose the native long-press save menu. */
+  -webkit-touch-callout: default;
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+
+.hint {
+  color: #f3eee3;
+  font-family: var(--font-instrument-sans), "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.hintSub {
+  color: rgb(243 238 227 / 72%);
+  font-family: var(--font-instrument-sans), "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.dialogActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.downloadButton,
+.closeButton {
+  min-height: 46px;
+  padding: 10px 16px;
+  border-radius: 2px;
+  font-family: var(--font-ibm-plex-mono), "SF Mono", Menlo, monospace;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.downloadButton {
+  border: 1px solid #d54a3b;
+  background: #c2382a;
+  color: #ffffff;
+}
+
+.closeButton {
+  border: 1px solid rgb(243 238 227 / 38%);
+  background: transparent;
+  color: #f3eee3;
+}
+
+.downloadButton:hover,
+.downloadButton:focus-visible {
+  border-color: #eb6a59;
+  background: #a92e23;
+}
+
+.closeButton:hover,
+.closeButton:focus-visible {
+  border-color: rgb(243 238 227 / 70%);
+  background: rgb(243 238 227 / 8%);
+  color: #ffffff;
+}
+
+.downloadButton:focus-visible,
+.closeButton:focus-visible {
+  outline: 2px solid #f3eee3;
+  outline-offset: 2px;
+}
+
+@media (max-width: 420px) {
+  .dialog {
+    width: calc(100vw - 20px);
+    max-height: calc(100dvh - 20px);
+  }
+
+  .dialogBody {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog::backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
