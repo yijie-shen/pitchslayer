@@ -41,6 +41,8 @@ const EVIDENCE_DIRECTION_LABELS = {
   contradicts: { en: "Contradicts hypothesis", zh: "反驳当前假设" },
 } as const;
 
+const EVIDENCE_LEVELS = [0, 1, 2, 3, 4] as const;
+
 export function EvidenceGatePanel({
   assessment,
   brief,
@@ -126,23 +128,53 @@ export function EvidenceGatePanel({
         </dl>
       </div>
 
-      <ol className={styles.evidenceGateList}>
-        {assessment.gateResults.map((gate) => {
-          const label = LABELS[gate.domain];
-          return (
-            <li key={gate.domain} data-passed={gate.passed || undefined}>
-              <div>
-                <strong>{zh ? label.zh : label.en}</strong>
-                <span>{gate.passed ? (zh ? "通过" : "PASS") : (zh ? "缺口" : "GAP")}</span>
-              </div>
-              <p>
-                E{gate.observedLevel} {zh ? "已观察" : "observed"} · E{gate.requiredLevel}{" "}
-                {zh ? "阶段要求" : "required"}
-              </p>
-            </li>
-          );
-        })}
-      </ol>
+      <section className={styles.evidenceGapMap} aria-labelledby="evidence-gap-map-title">
+        <div className={styles.evidenceGapHeader}>
+          <div>
+            <span>{zh ? "可视化证据审计" : "Visual evidence audit"}</span>
+            <h3 id="evidence-gap-map-title">{zh ? "证据缺口图" : "Evidence gap map"}</h3>
+          </div>
+          <div className={styles.evidenceGapLegend} aria-label={zh ? "图例" : "Legend"}>
+            <span data-marker="observed">{zh ? "已观察" : "Observed"}</span>
+            <span data-marker="required">{zh ? "阶段要求" : "Required"}</span>
+          </div>
+        </div>
+        <ol className={styles.evidenceGateList} data-testid="evidence-gap-map">
+          {assessment.gateResults.map((gate) => {
+            const label = LABELS[gate.domain];
+            return (
+              <li
+                key={gate.domain}
+                data-domain={gate.domain}
+                data-observed-level={gate.observedLevel}
+                data-required-level={gate.requiredLevel}
+                data-passed={gate.passed || undefined}
+              >
+                <div>
+                  <strong>{zh ? label.zh : label.en}</strong>
+                  <span>{gate.passed ? (zh ? "通过" : "PASS") : (zh ? "缺口" : "GAP")}</span>
+                </div>
+                <div className={styles.evidenceLevelMap} aria-hidden="true">
+                  {EVIDENCE_LEVELS.map((level) => (
+                    <span
+                      key={level}
+                      data-observed={level === gate.observedLevel || undefined}
+                      data-required={level === gate.requiredLevel || undefined}
+                    >
+                      <i />
+                      <small>E{level}</small>
+                    </span>
+                  ))}
+                </div>
+                <p>
+                  E{gate.observedLevel} {zh ? "已观察" : "observed"} · E{gate.requiredLevel}{" "}
+                  {zh ? "阶段要求" : "required"}
+                </p>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
 
       <details className={styles.scoreRationalePanel}>
         <summary>{zh ? "查看逐项证据引用" : "Inspect evidence references"}</summary>

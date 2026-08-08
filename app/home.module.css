@@ -940,6 +940,74 @@
   line-height: 1.35;
 }
 
+.evidenceGapMap {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.evidenceGapHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.evidenceGapHeader > div:first-child {
+  display: grid;
+  gap: 2px;
+}
+
+.evidenceGapHeader > div:first-child > span {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.evidenceGapHeader h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.evidenceGapLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.evidenceGapLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.evidenceGapLegend span::before {
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  content: "";
+}
+
+.evidenceGapLegend span[data-marker="observed"]::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.evidenceGapLegend span[data-marker="required"]::before {
+  outline: 2px solid var(--status-warning-text);
+  outline-offset: 2px;
+}
+
 .evidenceGateList {
   display: grid;
   gap: var(--space-2);
@@ -986,6 +1054,61 @@
   margin: var(--space-1) 0 0;
   color: var(--text-secondary);
   font-size: 0.75rem;
+}
+
+.evidenceLevelMap {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-top: var(--space-3);
+}
+
+.evidenceLevelMap::before {
+  position: absolute;
+  top: 6px;
+  right: 10%;
+  left: 10%;
+  height: 1px;
+  background: var(--line-soft);
+  content: "";
+}
+
+.evidenceLevelMap > span {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+}
+
+.evidenceLevelMap i {
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--surface-raised);
+}
+
+.evidenceLevelMap small {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 0.5625rem;
+}
+
+.evidenceLevelMap span[data-observed] i {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.evidenceLevelMap span[data-required] i {
+  outline: 2px solid var(--status-warning-text);
+  outline-offset: 2px;
+}
+
+.evidenceLevelMap span[data-observed] small,
+.evidenceLevelMap span[data-required] small {
+  color: var(--text-primary);
+  font-weight: 700;
 }
 
 .nextExperiment {
@@ -1716,6 +1839,9 @@
 .page[data-phase="verdict"] .evidenceAssessmentSummary > div:first-child span,
 .page[data-phase="verdict"] .evidenceAssessmentSummary > div:first-child small,
 .page[data-phase="verdict"] .evidenceAssessmentSummary dt,
+.page[data-phase="verdict"] .evidenceGapHeader > div:first-child > span,
+.page[data-phase="verdict"] .evidenceGapLegend,
+.page[data-phase="verdict"] .evidenceLevelMap small,
 .page[data-phase="verdict"] .nextExperiment > span,
 .page[data-phase="verdict"] .nextExperiment > p,
 .page[data-phase="verdict"] .evidenceGateList p,
@@ -1726,11 +1852,23 @@
 
 .page[data-phase="verdict"] .scorecard .evidenceAssessmentSummary dd,
 .page[data-phase="verdict"] .scorecard .nextExperiment dd,
+.page[data-phase="verdict"] .evidenceGapHeader h3,
+.page[data-phase="verdict"] .evidenceLevelMap span[data-observed] small,
+.page[data-phase="verdict"] .evidenceLevelMap span[data-required] small,
 .page[data-phase="verdict"] .nextExperiment h3,
 .page[data-phase="verdict"] .scoreRationalePanel summary,
 .page[data-phase="verdict"] .scoreRationalePanel li strong,
 .page[data-phase="verdict"] .methodologyLink {
   color: var(--courtroom-text);
+}
+
+.page[data-phase="verdict"] .evidenceLevelMap::before {
+  background: var(--courtroom-line);
+}
+
+.page[data-phase="verdict"] .evidenceLevelMap i {
+  border-color: var(--courtroom-line);
+  background: var(--courtroom-raised);
 }
 
 .page[data-phase="verdict"] .evidenceAssessmentSummary > div:first-child strong,

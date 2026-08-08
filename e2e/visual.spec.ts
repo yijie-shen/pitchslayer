@@ -42,6 +42,15 @@ test("verdict remains legible without horizontal clipping", async ({ page }, tes
   await expect(enterDefense).toBeInViewport();
   await expect(enterDefense.locator("..")).toHaveCSS("opacity", "1");
 
+  const evidenceGapMap = page.getByRole("region", { name: "Evidence gap map" });
+  await evidenceGapMap.scrollIntoViewIfNeeded();
+  await expect(evidenceGapMap).toBeVisible();
+  await evidenceGapMap.screenshot({
+    animations: "disabled",
+    caret: "hide",
+    path: testInfo.outputPath(`evidence-gap-map-${testInfo.project.name}.png`),
+  });
+
   await expectUnfocusedSkipLinkOffscreen(page);
   expect(await expectNoHorizontalOverflow(page)).toBeLessThanOrEqual(1);
   await attachPageScreenshot(page, testInfo, `verdict-${testInfo.project.name}`);

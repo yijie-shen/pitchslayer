@@ -21,6 +21,12 @@ test("sample brief reaches a deterministic verdict and defense room", async ({ p
   await validate.click();
   await expect(page.getByText("TEST", { exact: true })).toBeVisible();
   await expect(page.locator('aside[aria-label="Evidence provenance"] a')).toHaveCount(4);
+  const evidenceGapMap = page.getByTestId("evidence-gap-map");
+  await expect(page.getByRole("heading", { name: "Evidence gap map" })).toBeVisible();
+  await expect(evidenceGapMap.locator(":scope > li")).toHaveCount(5);
+  const customerProblem = evidenceGapMap.locator('[data-domain="customerProblem"]');
+  await expect(customerProblem).toHaveAttribute("data-observed-level", "0");
+  await expect(customerProblem).toHaveAttribute("data-required-level", "2");
 
   await page.getByRole("button", { name: /Enter (defense room|arena)/i }).click();
   await expect(page).toHaveURL(/\/arena$/);
