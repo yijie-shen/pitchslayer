@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SCORE_MODEL, startingScoreFromScorecard, type QA } from "@/lib/types";
+import { defenseEntryScore, SCORE_MODEL, type QA } from "@/lib/types";
 
 const runId = "9d80ec19-2c78-4d78-904f-7f260cfca1df";
 const historyItem: QA = {
@@ -58,6 +58,78 @@ describe("API telemetry", () => {
     expect(record.durationMs).toEqual(expect.any(Number));
     expect(record).not.toHaveProperty("idea");
     expect(JSON.stringify(record)).not.toContain("private verdict brief");
+  });
+
+  it("keeps live-search evidence and provenance when the model falls back", async () => {
+    vi.stubEnv("AI_PROVIDER", "deepseek");
+    vi.stubEnv("DEEPSEEK_API_KEY", "unit-test-key");
+    vi.stubEnv("TAVILY_API_KEY", "unit-test-search-key");
+    vi.stubEnv("EVENTS_WEBHOOK_URL", "");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const consoleSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        if (url.includes("api.tavily.com")) {
+          return new Response(
+            JSON.stringify({
+              results: [
+                {
+                  title: "Competitor pricing evidence",
+                  url: "https://one.example/pricing",
+                  content: "A detailed competitor pricing claim long enough to pass evidence filtering.",
+                },
+                {
+                  title: "Customer alternative evidence",
+                  url: "https://two.example/report",
+                  content: "A detailed customer alternative claim from a separate source for comparison.",
+                },
+              ],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+        throw new Error("MODEL_UNAVAILABLE");
+      }),
+    );
+    const { POST } = await import("@/app/api/verdict/route");
+
+    const response = await POST(
+      new Request("http://localhost/api/verdict", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.84" },
+        body: JSON.stringify({
+          idea: "A founder workflow with live market search",
+          targetUser: "founders",
+          sid: "anonymous-session",
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.provenance).toMatchObject({
+      generationMode: "mock",
+      evidenceMode: "live-search",
+      degraded: true,
+    });
+    expect(body.evidence[0].title).toBe("Competitor pricing evidence");
+    expect(body.assessment).toMatchObject({
+      webEvidenceLevel: 1,
+      profile: {
+        customerProblem: 0,
+        valueBehavior: 0,
+        feasibility: 0,
+        viability: 0,
+        advantage: 0,
+      },
+    });
+    expect(telemetryRecord(consoleSpy)).toMatchObject({
+      event: "verdict_served",
+      evidenceMode: "live-search",
+      degraded: true,
+    });
   });
 
   it("records the A/B style and run context when combat opens", async () => {
@@ -135,7 +207,7 @@ describe("API telemetry", () => {
           history: [],
           runId: verdict.runId,
           sessionToken: verdict.sessionToken,
-          currentScore: startingScoreFromScorecard(verdict.scorecard),
+          currentScore: defenseEntryScore(verdict),
           sid: "anonymous-session",
         }),
       }),
@@ -156,7 +228,7 @@ describe("API telemetry", () => {
     });
 
     consoleSpy.mockClear();
-    const entryScore = startingScoreFromScorecard(verdict.scorecard);
+    const entryScore = defenseEntryScore(verdict);
     const gradeResponse = await combatPost(
       new Request("http://localhost/api/combat", {
         method: "POST",

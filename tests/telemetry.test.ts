@@ -64,7 +64,7 @@ describe("telemetry records", () => {
     const line = String(consoleSpy.mock.calls[0][0]);
     const record = JSON.parse(line.replace(/^\[telemetry\] /, ""));
     expect(record).toMatchObject({
-      schemaVersion: 3,
+      schemaVersion: 4,
       rubricVersion: RUBRIC_VERSION,
       buildId: "abcdef123456",
       event: "verdict_served",

@@ -38,16 +38,16 @@ function outcome(score: number, locale: AppLocale): { label: string; summary: st
     return {
       label: zh ? "达到演练阈值" : "Rehearsal threshold met",
       summary: zh
-        ? "按当前 rubric，你的回答经受住了这轮压力测试。继续补强最低分回答，并由真实导师或用户复核。"
-        : "Under this rubric, your answers held up in this rehearsal. Tighten the lowest-scoring answer and have a real mentor or user review it.",
+        ? "你的回答经受住了这轮压力测试。这个答辩分不改变创业证据判定；继续补强最低分回答，并由真实导师或用户复核。"
+        : "Your answers held up in this rehearsal. This defense score does not change the venture-evidence decision; tighten the weakest answer and have a real mentor or user review it.",
     };
   }
   if (score >= 45) {
     return {
       label: zh ? "仍然站得住" : "Still standing",
       summary: zh
-        ? "这份提案撑过了答辩，但评审团仍发现了依赖假设而非证据的主张。"
-        : "The pitch survived, but the panel found claims that still depend on assumption instead of proof.",
+        ? "这次答辩仍然站得住，但部分回答依赖假设。它衡量论证表现，不是项目成功率。"
+        : "The defense still stands, but some answers rely on assumptions. This measures argument quality, not venture success.",
     };
   }
   return {
@@ -149,8 +149,8 @@ export function SurvivalReport({
         <p>{result.summary}</p>
         <p className={styles.reportScoreCaveat}>
           {zh
-            ? "45 与 80 是产品设定的反馈分段，不是经过校准的融资准备度或成功概率。"
-            : "45 and 80 are product-defined feedback bands, not calibrated measures of funding readiness or success probability."}
+            ? "45 与 80 只是答辩表现反馈分段；它们不参与 BUILD/TEST/PIVOT/KILL，也不是融资准备度或成功概率。"
+            : "45 and 80 are defense-performance feedback bands. They do not affect BUILD/TEST/PIVOT/KILL and are not funding-readiness or success probabilities."}
         </p>
         {personalCopy ? (
           <p className={styles.personalBest} data-new={personal?.isNewBest || undefined}>
@@ -183,6 +183,7 @@ export function SurvivalReport({
             entryScore={entryScore}
             scorePath={scorePath}
             idea={brief.idea}
+            ventureVerdict={verdict.verdict}
             locale={locale}
           />
           <button type="button" className={styles.secondaryAction} onClick={onReplay}>

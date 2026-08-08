@@ -105,6 +105,17 @@
   font-size: 0.75rem;
 }
 
+.dimensionGrid a {
+  display: inline-flex;
+  margin-top: var(--space-3);
+  color: var(--courtroom-text);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-transform: uppercase;
+}
+
 .anchorList,
 .limitList {
   padding: 0;
@@ -148,6 +159,7 @@
   font-family: var(--font-mono);
   font-size: 0.78rem;
   line-height: 1.6;
+  white-space: pre-line;
 }
 
 .assumptionNote {

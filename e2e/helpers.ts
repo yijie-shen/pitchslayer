@@ -1,6 +1,12 @@
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { mockNextQuestion, mockVerdict } from "../lib/mock";
-import { AGENTS, SCORE_MODEL, type QA } from "../lib/types";
+import {
+  AGENTS,
+  DEFENSE_ENTRY_SCORE,
+  SCORE_MODEL,
+  type BriefSnapshot,
+  type QA,
+} from "../lib/types";
 
 export const sampleBrief = {
   idea: "Visa-aware travel planner for international students",
@@ -34,33 +40,33 @@ export async function seedCompletedArenaContext(
   { locale, scorePath, critique }: CompletedArenaOptions,
 ): Promise<void> {
   const zh = locale === "zh-CN";
-  const brief = zh
+  const brief: BriefSnapshot = zh
     ? {
         idea: "面向美国大学中国留学生的AI选课与毕业规划助手",
         targetUser: "需要规划转专业、签证约束或按时毕业，但不愿频繁预约学业顾问的中国留学生",
+        currentAlternative: "Excel 课程表、学校目录与临时预约学业顾问",
+        ventureStage: "validate",
+        evidenceKind: "interview",
+        evidenceCount: 12,
+        evidenceDirection: "supports",
+        evidenceSummary:
+          "12 名学生描述了先修、签证与毕业时间冲突，其中 9 人曾手工重做完整课程计划。",
       }
     : {
         idea: "Constraint-aware course planning for international students",
         targetUser: "University students balancing prerequisites, visa rules, and graduation dates",
+        currentAlternative: "Spreadsheet checklists, course catalogs, and adviser appointments",
+        ventureStage: "validate",
+        evidenceKind: "interview",
+        evidenceCount: 12,
+        evidenceDirection: "supports",
+        evidenceSummary:
+          "Twelve students described prerequisite and visa-timing conflicts; nine had manually rebuilt a full course plan.",
       };
-  const entryScore = scorePath[0];
-  const totalScorecardPoints = entryScore / 2;
-  const baseScorecardValue = Math.floor(totalScorecardPoints / 5);
-  const remainder = totalScorecardPoints - baseScorecardValue * 5;
-  const scorecardValues = Array.from(
-    { length: 5 },
-    (_, index) => baseScorecardValue + (index < remainder ? 1 : 0),
-  );
-  const verdict = {
-    ...mockVerdict(brief.idea, brief.targetUser),
-    scorecard: {
-      pain: scorecardValues[0],
-      differentiation: scorecardValues[1],
-      feasibility: scorecardValues[2],
-      substitutionResistance: scorecardValues[3],
-      demoPotential: scorecardValues[4],
-    },
-  };
+  if (scorePath[0] !== DEFENSE_ENTRY_SCORE) {
+    throw new Error(`v3 completed-arena fixtures must start from the neutral ${DEFENSE_ENTRY_SCORE}`);
+  }
+  const verdict = mockVerdict(brief.idea, brief.targetUser, {}, brief);
   const history: QA[] = Array.from({ length: 6 }, (_, index) => {
     const question = mockNextQuestion(index, locale);
     return {
@@ -104,8 +110,12 @@ export async function seedLegacyCompletedArenaContext(page: Page): Promise<void>
     idea: "A legacy founder rehearsal brief",
     targetUser: "first-time founders",
   };
-  const verdict = {
+  const legacyVerdict = {
     ...mockVerdict(brief.idea, brief.targetUser),
+    assessment: undefined,
+  };
+  const verdict = {
+    ...legacyVerdict,
     scorecard: {
       pain: 4,
       differentiation: 4,

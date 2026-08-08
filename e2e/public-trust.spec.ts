@@ -41,25 +41,38 @@ test("public-facing routes disclose their evidence and scoring limits", async ({
     /github\.com\/yijie-shen\/pitchslayer\/issues\/new\?template=feedback\.yml/,
   );
 
+  await page.getByRole("button", { name: "Load sample" }).click();
+  await page.getByRole("button", { name: "Run verdict" }).click();
+  const submittedSnapshot = page.getByTestId("submitted-evidence-snapshot");
+  await expect(submittedSnapshot).toBeVisible();
+  await expect(submittedSnapshot).toContainText("F1 · Self-reported · Frozen for this verdict");
+  await expect(submittedSnapshot).toContainText("Explore");
+  await expect(submittedSnapshot).toContainText("Claim only (E0)");
+  await expect(submittedSnapshot).toContainText("Untested");
+  await expect(submittedSnapshot).toContainText(
+    "Google Search, ChatGPT, and university international offices",
+  );
+  await expect(submittedSnapshot).toContainText("No observation submitted");
+
   await page.goto("/methodology");
-  await expect(page).toHaveTitle("Scoring methodology | PitchSlayer");
-  await expect(page.getByRole("heading", { name: "What gives this score any standing?" })).toBeVisible();
-  await expect(page.getByText(/not fitted from expert labels or real startup outcomes/i)).toBeVisible();
-  await expect(page.getByText(/Why 25 \/ 25 \/ 20 \/ 20 \/ 10\?/i)).toBeVisible();
-  await expect(page.getByText(/67 is not a 67% success probability/i)).toBeVisible();
+  await expect(page).toHaveTitle("Evidence-gated methodology | PitchSlayer");
+  await expect(page.getByRole("heading", { name: "What is externally grounded" })).toBeVisible();
+  await expect(page.getByText(/no expert blind-rating agreement study/i)).toBeVisible();
+  await expect(page.getByText(/Shared evidence ladder E0.E4/i)).toBeVisible();
+  await expect(page.getByText(/not a weighted venture score or success probability/i)).toBeVisible();
 
   await page.goto("/hall");
-  await expect(page).toHaveTitle("Hall of Verdicts | PitchSlayer");
+  await expect(page).toHaveTitle("Legacy weighted-v2 archive | PitchSlayer");
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
     "content",
     "https://pitchslayer.vercel.app/hall",
   );
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
     "content",
-    /Illustrative historical stress tests/i,
+    /legacy archive/i,
   );
-  await expect(page.getByText(/not a blind benchmark, accuracy study/i)).toBeVisible();
-  await expect(page.getByText(/hindsight and selection bias/i)).toBeVisible();
+  await expect(page.getByText(/blind benchmark, an accuracy study/i)).toBeVisible();
+  await expect(page.getByText(/hindsight, and selection bias/i)).toBeVisible();
   await expect(page.getByRole("link", { name: /^Source:/ })).toHaveCount(4);
 
   await page.goto("/route-that-does-not-exist");
@@ -135,6 +148,10 @@ test("desktop PDF export downloads a valid two-page report", async ({ page }, te
   const document = await PDFDocument.load(bytes);
   expect(document.getPageCount()).toBe(2);
   expect(document.getTitle()).toContain("Visa-aware travel planner");
+  expect(document.getSubject()).toContain("evidence export v3");
+  expect(document.getSubject()).toContain("venture-evidence-gate-");
+  expect(document.getSubject()).toContain("verdict TEST");
+  expect(document.getKeywords()).toContain("F1:self-reported");
 });
 
 test("Chinese PDF export keeps localized report metadata", async ({ page }, testInfo) => {
@@ -143,7 +160,7 @@ test("Chinese PDF export keeps localized report metadata", async ({ page }, test
 
   await seedCompletedArenaContext(page, {
     locale: "zh-CN",
-    scorePath: [48, 54, 57, 61, 64, 66, 68],
+    scorePath: [50, 54, 57, 61, 64, 66, 68],
     critique: "论点更具体了，但还需要说明访谈对象、样本数量和可复现的数据来源。",
   });
   await page.goto("/arena?lang=zh-CN");
@@ -184,7 +201,7 @@ test("stalled mobile PDF share falls back to an accessible open dialog", async (
   });
   await seedCompletedArenaContext(page, {
     locale: "en",
-    scorePath: [48, 54, 57, 61, 64, 66, 68],
+    scorePath: [50, 54, 57, 61, 64, 66, 68],
     critique: "Name the interview sample and attach one reproducible source.",
   });
   await page.goto("/arena");
@@ -234,7 +251,7 @@ test("stalled mobile share falls back to an accessible save dialog", async ({ pa
   expect(await dialog.evaluate((element) => element.matches(":modal"))).toBe(true);
   await expect(dialog.locator("img")).toHaveAttribute(
     "alt",
-    /PitchSlayer rehearsal report: .* out of 100 .* deterministic demo panel/i,
+    /PitchSlayer report: venture evidence verdict TEST\. Defense rehearsal: .* final .* out of 100 .* deterministic demo panel/i,
   );
 
   const close = page.getByRole("button", { name: "Close" });

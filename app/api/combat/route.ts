@@ -8,6 +8,7 @@ import {
 import { styleForRun } from "@/lib/interrogation-style";
 import { DEMO_PROVENANCE, mockGrade, mockNextQuestion } from "@/lib/mock";
 import { checkActorRateLimit, clientKey, rateLimitError } from "@/lib/rate-limit";
+import { normalizeBrief } from "@/lib/rubric";
 import { apiJson, guardApiRequest } from "@/lib/request-guard";
 import {
   carrySessionDegradation,
@@ -20,6 +21,7 @@ import { detectAppLocale } from "@/lib/locale";
 import {
   type CombatResponse,
   MAX_ROUNDS,
+  RUBRIC_VERSION,
   SCORE_MODEL,
   deltaAfterRound,
   scoreAfterRound,
@@ -84,10 +86,13 @@ export async function POST(request: Request) {
     currentScore,
     sessionToken,
   } = parsed.value;
+  const brief = normalizeBrief(parsed.value);
   const locale = detectAppLocale(idea, targetUser, answer);
   const style = styleForRun(runId ?? sid ?? "legacy-session");
   const signedSessionRequired = process.env.NODE_ENV === "production" || liveEnabled();
   const signedState = inspectSessionToken(sessionToken);
+  const sessionRubricVersion = signedState?.rubricVersion ?? RUBRIC_VERSION;
+  const sessionScoreModel = signedState?.scoreModel ?? SCORE_MODEL;
   // New signed sessions carry their trusted evidence inside the token. A
   // supplied evidence object is only used to verify older clients and is
   // never allowed to replace the signed evidence used by the panel.
@@ -99,7 +104,7 @@ export async function POST(request: Request) {
         ? "missing-binding"
         : sessionTokenFailureReason(sessionToken, {
         runId,
-        brief: { idea, targetUser },
+        brief,
         evidence: verificationEvidence,
         currentScore,
         history,
@@ -138,7 +143,7 @@ export async function POST(request: Request) {
             ? {
                 sessionToken: issueSessionToken({
                   runId,
-                  brief: { idea, targetUser },
+                  brief,
                   evidence,
                   currentScore,
                   history,
@@ -146,6 +151,8 @@ export async function POST(request: Request) {
                   style,
                   completed: false,
                   provenance: openingProvenance,
+                  rubricVersion: sessionRubricVersion,
+                  scoreModel: sessionScoreModel,
                 }),
               }
             : {}),
@@ -160,6 +167,8 @@ export async function POST(request: Request) {
           evidenceMode: opening.provenance.evidenceMode,
           durationMs: Math.max(0, Date.now() - startedAt),
           style,
+          rubricVersion: sessionRubricVersion,
+          scoreModel: sessionScoreModel,
         });
         return apiJson(opening);
       } catch {
@@ -180,7 +189,7 @@ export async function POST(request: Request) {
         ? {
             sessionToken: issueSessionToken({
               runId,
-              brief: { idea, targetUser },
+              brief,
               evidence,
               currentScore,
               history,
@@ -188,6 +197,8 @@ export async function POST(request: Request) {
               style,
               completed: false,
               provenance: openingProvenance,
+              rubricVersion: sessionRubricVersion,
+              scoreModel: sessionScoreModel,
             }),
           }
         : {}),
@@ -201,6 +212,8 @@ export async function POST(request: Request) {
       evidenceMode: opening.provenance.evidenceMode,
       durationMs: Math.max(0, Date.now() - startedAt),
       style,
+      rubricVersion: sessionRubricVersion,
+      scoreModel: sessionScoreModel,
     });
     return apiJson(opening);
   }
@@ -255,7 +268,7 @@ export async function POST(request: Request) {
           ? {
               sessionToken: issueSessionToken({
                 runId,
-                brief: { idea, targetUser },
+                brief,
                 evidence,
                 currentScore: scoreAfter,
                 history: historyAfter,
@@ -263,6 +276,8 @@ export async function POST(request: Request) {
                 style,
                 completed: done,
                 provenance: liveProvenance,
+                rubricVersion: sessionRubricVersion,
+                scoreModel: sessionScoreModel,
               }),
             }
           : {}),
@@ -275,7 +290,8 @@ export async function POST(request: Request) {
         delta: graded.delta,
         scoreBefore,
         scoreAfter,
-        scoreModel: SCORE_MODEL,
+        scoreModel: sessionScoreModel,
+        rubricVersion: sessionRubricVersion,
         ...(done
           ? {
               finalScore: scoreAfter,
@@ -338,7 +354,7 @@ export async function POST(request: Request) {
       ? {
           sessionToken: issueSessionToken({
             runId,
-            brief: { idea, targetUser },
+            brief,
             evidence,
             currentScore: scoreAfter,
             history: historyAfter,
@@ -346,6 +362,8 @@ export async function POST(request: Request) {
             style,
             completed: done,
             provenance: fallbackProvenance,
+            rubricVersion: sessionRubricVersion,
+            scoreModel: sessionScoreModel,
           }),
         }
       : {}),
@@ -358,7 +376,8 @@ export async function POST(request: Request) {
     delta: graded.delta,
     scoreBefore,
     scoreAfter,
-    scoreModel: SCORE_MODEL,
+    scoreModel: sessionScoreModel,
+    rubricVersion: sessionRubricVersion,
     ...(done
       ? {
           finalScore: scoreAfter,

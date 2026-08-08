@@ -17,7 +17,9 @@ interface LoadingStageProps {
 export function LoadingStage({ brief, stage, onCancel, locale = "en" }: LoadingStageProps) {
   const reduceMotion = useReducedMotion();
   const zh = isChineseLocale(locale);
-  const stages = zh ? ["锁定问题", "核对证据", "形成判决"] : VERDICT_STAGES;
+  const stages = zh
+    ? ["解析简报", "检索市场来源", "核对证据引用", "应用阶段门槛", "返回下一行动"]
+    : VERDICT_STAGES;
 
   return (
     <motion.section
@@ -31,7 +33,7 @@ export function LoadingStage({ brief, stage, onCancel, locale = "en" }: LoadingS
     >
       <div className={styles.loadingLead}>
         <span>{zh ? "审理中…" : "Analyzing…"}</span>
-        <p>{zh ? "正在读取简报、核对市场，并检验你的切入点。" : "Reading the brief, checking the market, and pressure-testing the wedge."}</p>
+        <p>{zh ? "正在读取简报、核对证据来源，并应用公开的阶段门槛。" : "Reading the brief, checking evidence sources, and applying the published stage gates."}</p>
       </div>
 
       <ol className={styles.stageRail}>

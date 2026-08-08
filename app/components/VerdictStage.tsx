@@ -11,12 +11,13 @@ import { motion, useReducedMotion } from "motion/react";
 import type { Ref } from "react";
 import {
   AGENTS,
-  startingScoreFromScorecard,
+  defenseEntryScore,
   type BriefSnapshot,
   type VerdictResult,
 } from "@/lib/types";
 import { isChineseLocale, type AppLocale } from "@/lib/locale";
 import { EvidencePanel } from "./EvidencePanel";
+import { EvidenceGatePanel } from "./EvidenceGatePanel";
 import { ProjectionAperture } from "./ProjectionAperture";
 import { ScoreRationalePanel } from "./ScoreRationalePanel";
 import styles from "../home.module.css";
@@ -66,15 +67,15 @@ function provenanceSummary(result: VerdictResult, locale: AppLocale): string {
           ? "Claude"
           : "Live model";
     return provenance.evidenceMode === "cached-demo"
-      ? zh ? `${provider} 判决，使用缓存示例证据` : `${provider} verdict with cached demo evidence`
-      : zh ? `${provider} 判决，使用实时证据` : `${provider} verdict with live evidence`;
+      ? zh ? `${provider} 分析；缓存示例未计入证据等级` : `${provider} analysis; cached samples did not raise evidence levels`
+      : zh ? `${provider} 分析，使用最高 E1 的实时网页摘要` : `${provider} analysis with live web snippets capped at E1`;
   }
   if (provenance.evidenceMode === "live-search") {
     return zh
-      ? "确定性演示评分；实时来源仅展示，未参与启发式打分"
-      : "Deterministic demo score; live sources are shown but do not affect the heuristic";
+      ? "确定性 fallback；实时网页摘要最高只允许 E1"
+      : "Deterministic fallback; live web snippets are capped at E1";
   }
-  return zh ? "确定性演示判决，使用缓存证据" : "Deterministic demo verdict with cached evidence";
+  return zh ? "确定性 fallback；缓存示例未计入证据等级" : "Deterministic fallback; cached samples did not raise evidence levels";
 }
 
 export function VerdictStage({
@@ -87,7 +88,7 @@ export function VerdictStage({
 }: VerdictStageProps) {
   const reduceMotion = useReducedMotion();
   const zh = isChineseLocale(locale);
-  const entryScore = startingScoreFromScorecard(result.scorecard);
+  const entryScore = defenseEntryScore(result);
   const reveal = reduceMotion
     ? undefined
     : {
@@ -165,11 +166,27 @@ export function VerdictStage({
         custom={1}
       >
         <div className={styles.sectionHeading}>
-          <span>{zh ? "判决评分表" : "Verdict scorecard"}</span>
+          <span>
+            {result.assessment
+              ? zh
+                ? "创业证据门槛"
+                : "Venture evidence gates"
+              : zh
+                ? "旧版判决评分表"
+                : "Legacy verdict scorecard"}
+          </span>
           <strong>{zh ? "案件 01" : "Case 01"}</strong>
         </div>
         <div className={styles.entryScore}>
-          <span>{zh ? "答辩入场分" : "Survival entry score"}</span>
+          <span>
+            {result.assessment
+              ? zh
+                ? "答辩表现从中性 50 开始，不改变创业判定"
+                : "Defense starts at neutral 50 and never changes the venture decision"
+              : zh
+                ? "旧版答辩入场分"
+                : "Legacy survival entry score"}
+          </span>
           <div
             className={styles.entryScoreValue}
             role="meter"
@@ -193,42 +210,53 @@ export function VerdictStage({
             />
           </div>
         </div>
-        <div className={styles.sectionHeading}>
-          <span>{zh ? "压力图谱" : "Pressure map"}</span>
-          <strong>{zh ? "满分 10" : "Out of 10"}</strong>
-        </div>
-        <dl>
-          {SCORE_ROWS.map(([key, label], index) => (
-            <div key={key} data-band={scoreRowBand(result.scorecard[key])}>
-              <dt>{zh ? ({ Pain: "痛点", Differentiation: "差异化", Feasibility: "可行性", "Substitution resistance": "抗替代性", "Demo potential": "演示潜力" } as Record<string, string>)[label] : label}</dt>
-              <dd>
-                <strong>{result.scorecard[key]}</strong>
-                <span>/10</span>
-              </dd>
-              <span className={styles.scoreTrack} aria-hidden="true">
-                <motion.span
-                  className={styles.scoreFill}
-                  initial={reduceMotion ? false : { scaleX: 0 }}
-                  animate={{ scaleX: result.scorecard[key] / 10 }}
-                  transition={
-                    reduceMotion
-                      ? { duration: 0 }
-                      : {
-                          duration: 0.58,
-                          delay: 0.16 + index * 0.05,
-                          ease: [0.22, 1, 0.36, 1],
-                        }
-                  }
-                />
-              </span>
+        {result.assessment ? (
+          <EvidenceGatePanel
+            assessment={result.assessment}
+            brief={brief}
+            nextExperiment={result.nextExperiment}
+            locale={locale}
+          />
+        ) : (
+          <>
+            <div className={styles.sectionHeading}>
+              <span>{zh ? "旧版压力图谱" : "Legacy pressure map"}</span>
+              <strong>{zh ? "满分 10" : "Out of 10"}</strong>
             </div>
-          ))}
-        </dl>
-        <ScoreRationalePanel
-          scorecard={result.scorecard}
-          rationales={result.scoreRationales}
-          locale={locale}
-        />
+            <dl>
+              {SCORE_ROWS.map(([key, label], index) => (
+                <div key={key} data-band={scoreRowBand(result.scorecard[key])}>
+                  <dt>{zh ? ({ Pain: "痛点", Differentiation: "差异化", Feasibility: "可行性", "Substitution resistance": "抗替代性", "Demo potential": "演示潜力" } as Record<string, string>)[label] : label}</dt>
+                  <dd>
+                    <strong>{result.scorecard[key]}</strong>
+                    <span>/10</span>
+                  </dd>
+                  <span className={styles.scoreTrack} aria-hidden="true">
+                    <motion.span
+                      className={styles.scoreFill}
+                      initial={reduceMotion ? false : { scaleX: 0 }}
+                      animate={{ scaleX: result.scorecard[key] / 10 }}
+                      transition={
+                        reduceMotion
+                          ? { duration: 0 }
+                          : {
+                              duration: 0.58,
+                              delay: 0.16 + index * 0.05,
+                              ease: [0.22, 1, 0.36, 1],
+                            }
+                      }
+                    />
+                  </span>
+                </div>
+              ))}
+            </dl>
+            <ScoreRationalePanel
+              scorecard={result.scorecard}
+              rationales={result.scoreRationales}
+              locale={locale}
+            />
+          </>
+        )}
         <div className={styles.provenanceNote}>
           {result.provenance.degraded ? (
             <WarningCircle size={17} weight="regular" aria-hidden="true" />
@@ -236,7 +264,13 @@ export function VerdictStage({
             <ShieldCheck size={17} weight="regular" aria-hidden="true" />
           )}
           <span>
-            {provenanceSummary(result, locale)} · {zh ? "启发式演练评分；重复运行可能变化；不构成投资建议" : "Heuristic rehearsal score; reruns can vary · Not investment advice"}
+            {provenanceSummary(result, locale)} · {result.assessment
+              ? zh
+                ? "证据门槛判定；F1 为创始人自述；不是成功概率或投资建议"
+                : "Evidence-gated decision; F1 is founder-declared; not a success probability or investment advice"
+              : zh
+                ? "旧版启发式演练评分；不构成投资建议"
+                : "Legacy rehearsal heuristic; not investment advice"}
           </span>
         </div>
       </motion.section>

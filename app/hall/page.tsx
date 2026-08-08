@@ -6,9 +6,9 @@ import { HALL, type HallCase } from "@/lib/hall";
 import { isChineseLocale, localeFromQuery } from "@/lib/locale";
 import styles from "./hall.module.css";
 
-const HALL_TITLE = "Hall of Verdicts | PitchSlayer";
+const HALL_TITLE = "Legacy weighted-v2 archive | PitchSlayer";
 const HALL_DESCRIPTION =
-  "Illustrative historical stress tests showing how PitchSlayer responds to four hand-selected strategic scenarios.";
+  "Frozen July 2026 weighted-v2 examples retained as a legacy archive, not results from PitchSlayer's current evidence-gated rubric.";
 
 export const metadata: Metadata = {
   title: HALL_TITLE,
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "PitchSlayer verdict desk with a warm judgment paper and red PIVOT stamp",
+        alt: "PitchSlayer evidence-gated pitch review and AI defense rehearsal",
       },
     ],
   },
@@ -56,22 +56,23 @@ export default async function HallPage({ searchParams }: HallPageProps) {
   return (
     <main id="main-content" className={styles.page} lang={locale}>
       <div className={styles.shell}>
-        <AppHeader section={zh ? "判决档案馆" : "Hall of Verdicts"} showHomeLink tone="courtroom" locale={locale} />
+        <AppHeader section={zh ? "旧版 weighted-v2 档案" : "Legacy weighted-v2 archive"} showHomeLink tone="courtroom" locale={locale} />
 
         <section className={styles.intro}>
-          <span className={styles.eyebrow}>{zh ? "示例历史压力测试" : "Illustrative historical stress tests"}</span>
-          <h1>{zh ? "判决引擎如何回应典型的战略失败与成功？" : "How does the verdict engine react to familiar strategic failures and wins?"}</h1>
+          <span className={styles.eyebrow}>{zh ? "Legacy weighted-v2 archive" : "LEGACY WEIGHTED-v2 ARCHIVE"}</span>
+          <h1>{zh ? "退役的加权规则当时输出了什么？" : "What did the retired weighted rubric output at the time?"}</h1>
           <p>
             {zh
-              ? "这四个手工挑选的案例隐藏了公司名称，但保留了可识别线索。历史背景专为本次展示整理，每个模型回答只生成一次并固定保存。"
-              : "These four hand-selected prompts conceal company names, but still contain recognizable clues. Their historical context was written for this showcase, then each model response was generated once and frozen."}
+              ? "这四个手工挑选的案例保留自 2026 年 7 月的 weighted-v2 输出：旧版 1–10 分项、加权总分和 BUILD / PIVOT / KILL 三元标签。它们没有使用当前 E0–E4 证据门槛，也没有 TEST 默认状态。"
+              : "These four hand-selected cases preserve weighted-v2 outputs from July 2026: retired 1–10 dimension scores, a weighted total, and three-way BUILD / PIVOT / KILL labels. They do not use the current E0–E4 evidence gates or the TEST default."}
           </p>
           <p>
             {zh
-              ? "这是产品演示，不是盲测基准、准确率研究，也不能证明该引擎可以预测商业结果。"
-              : "This is a product demonstration, not a blind benchmark, accuracy study, or proof that the engine predicts business outcomes."}
+              ? "公司名称虽被隐去，但仍有可识别线索、后见之明和选择偏差。该档案不是当前方法的示例、盲测基准、准确率研究或商业结果预测。"
+              : "Company names are concealed, but recognizable clues, hindsight, and selection bias remain. This archive is not an example of the current method, a blind benchmark, an accuracy study, or a prediction of business outcomes."}
           </p>
           <div className={styles.meta}>
+            <span>{zh ? "旧版规则" : "Legacy rubric"}: weighted-v2</span>
             <span>{zh ? "模型快照" : "Model snapshot"}: {HALL.model}</span>
             <span>{zh ? "单次生成" : "Generated once"}: {HALL.generatedAt}</span>
             <span>{zh ? "示例案例" : "Illustrative cases"}: {HALL.cases.length}</span>
@@ -117,8 +118,8 @@ export default async function HallPage({ searchParams }: HallPageProps) {
         <footer className={styles.footer}>
           <p>
             {zh
-              ? "手工选择的案例可能受到后见之明和选择偏差影响。固定的判决与分数只是演练启发式结果，不是中立评测集或投资建议。"
-              : "Hand-selected scenarios can reflect hindsight and selection bias. Frozen verdicts and scores are rehearsal heuristics, not a neutral evaluation set or investment advice."}
+              ? "上方标签和分数是退役 weighted-v2 的历史记录，不应按当前证据门槛解读。它们不是中立评测集、投资建议或外部机构背书。"
+              : "The labels and scores above are historical records from the retired weighted-v2 rubric and should not be read as current evidence-gated results. They are not a neutral evaluation set, investment advice, or an external endorsement."}
           </p>
           <Link className={styles.cta} href={zh ? "/?lang=zh-CN" : "/"}>
             {zh ? "压力测试你的想法" : "Pressure-test your own idea"}

@@ -1,5 +1,16 @@
 import { isChineseLocale, type AppLocale } from "@/lib/locale";
-import type { BriefSnapshot, Provenance, QA, VerdictResult } from "@/lib/types";
+import { EVIDENCE_KIND_LEVEL, normalizeBrief } from "@/lib/rubric";
+import type {
+  BriefSnapshot,
+  EvidenceDirection,
+  FounderEvidenceKind,
+  NextExperiment,
+  Provenance,
+  QA,
+  VentureStage,
+  Verdict,
+  VerdictResult,
+} from "@/lib/types";
 
 export interface PdfReportData {
   score: number;
@@ -13,6 +24,50 @@ export interface PdfReportData {
   verdict: VerdictResult;
   locale: AppLocale;
   runId?: string;
+}
+
+export interface PdfEvidenceAuditRecord {
+  schemaVersion: 3;
+  submittedEvidence: {
+    referenceId: "F1";
+    selfReported: true;
+    frozenForVerdict: true;
+    stage: VentureStage;
+    evidenceKind: FounderEvidenceKind;
+    evidenceLevel: number;
+    evidenceCount: number;
+    evidenceDirection: EvidenceDirection;
+    evidenceSummary: string;
+    currentAlternative: string;
+  };
+  rubricVersion: string;
+  verdict: Verdict;
+  nextExperiment: NextExperiment | null;
+}
+
+export function pdfEvidenceAuditRecord(
+  data: Pick<PdfReportData, "brief" | "verdict">,
+): PdfEvidenceAuditRecord {
+  const brief = normalizeBrief(data.brief);
+  return {
+    schemaVersion: 3,
+    submittedEvidence: {
+      referenceId: "F1",
+      selfReported: true,
+      frozenForVerdict: true,
+      stage: brief.ventureStage,
+      evidenceKind: brief.evidenceKind,
+      evidenceLevel:
+        data.verdict.assessment?.founderEvidenceLevel ?? EVIDENCE_KIND_LEVEL[brief.evidenceKind],
+      evidenceCount: brief.evidenceCount,
+      evidenceDirection: brief.evidenceDirection,
+      evidenceSummary: brief.evidenceSummary,
+      currentAlternative: brief.currentAlternative,
+    },
+    rubricVersion: data.verdict.assessment?.rubricVersion ?? "legacy-weighted-v2",
+    verdict: data.verdict.verdict,
+    nextExperiment: data.verdict.nextExperiment ?? null,
+  };
 }
 
 const PAGE_W = 1240;
@@ -249,23 +304,35 @@ function evidenceModeCopy(provenance: Provenance, locale: AppLocale): string {
   return provenance.evidenceMode === "live-search" ? "Live web evidence" : "Cached demo evidence";
 }
 
-function scorecardRows(data: PdfReportData): Array<{ label: string; value: number }> {
+function scorecardRows(data: PdfReportData): Array<{ label: string; value: number; max: number }> {
   const zh = isChineseLocale(data.locale);
+  if (data.verdict.assessment) {
+    const profile = data.verdict.assessment.profile;
+    return [
+      { label: zh ? "客户问题" : "Customer problem", value: profile.customerProblem, max: 4 },
+      { label: zh ? "价值与行为" : "Value & behavior", value: profile.valueBehavior, max: 4 },
+      { label: zh ? "可行性" : "Feasibility", value: profile.feasibility, max: 4 },
+      { label: zh ? "商业可持续性" : "Business viability", value: profile.viability, max: 4 },
+      { label: zh ? "竞争优势" : "Competitive advantage", value: profile.advantage, max: 4 },
+    ];
+  }
   return [
-    { label: zh ? "痛点强度" : "Pain intensity", value: data.verdict.scorecard.pain },
-    { label: zh ? "差异化" : "Differentiation", value: data.verdict.scorecard.differentiation },
-    { label: zh ? "可行性" : "Feasibility", value: data.verdict.scorecard.feasibility },
+    { label: zh ? "痛点强度" : "Pain intensity", value: data.verdict.scorecard.pain, max: 10 },
+    { label: zh ? "差异化" : "Differentiation", value: data.verdict.scorecard.differentiation, max: 10 },
+    { label: zh ? "可行性" : "Feasibility", value: data.verdict.scorecard.feasibility, max: 10 },
     {
       label: zh ? "抗替代性" : "Substitution resistance",
       value: data.verdict.scorecard.substitutionResistance,
+      max: 10,
     },
-    { label: zh ? "演示潜力" : "Demo potential", value: data.verdict.scorecard.demoPotential },
+    { label: zh ? "演示潜力" : "Demo potential", value: data.verdict.scorecard.demoPotential, max: 10 },
   ];
 }
 
 function verdictCopy(verdict: VerdictResult["verdict"], locale: AppLocale): string {
   if (!isChineseLocale(locale)) return verdict;
   if (verdict === "BUILD") return "构建";
+  if (verdict === "TEST") return "测试";
   if (verdict === "PIVOT") return "转向";
   return "终止";
 }
@@ -313,8 +380,8 @@ function drawPageOne(data: PdfReportData, fonts: Fonts): HTMLCanvasElement {
   context.fillRect(92, 482, 7, 190);
   context.fillStyle = COLORS.muted;
   context.font = `600 17px ${fonts.mono}`;
-  context.fillText(zh ? "入场分" : "ENTRY", 126, 516);
-  context.fillText(zh ? "终局分" : "FINAL", 360, 516);
+  context.fillText(zh ? "答辩起点" : "DEFENSE START", 126, 516);
+  context.fillText(zh ? "答辩终局" : "DEFENSE FINAL", 360, 516);
   context.fillStyle = COLORS.ink;
   context.font = `700 78px ${fonts.sans}`;
   context.fillText(String(data.entryScore), 124, 545);
@@ -347,7 +414,7 @@ function drawPageOne(data: PdfReportData, fonts: Fonts): HTMLCanvasElement {
   context.fillStyle = COLORS.muted;
   context.font = `600 17px ${fonts.mono}`;
   context.fillText(zh ? "残酷真相" : "BRUTAL TRUTH", 92, 716);
-  context.fillText(zh ? "建议转向" : "RECOMMENDED PIVOT", 640, 716);
+  context.fillText(zh ? "下一项实验" : "NEXT EXPERIMENT", 640, 716);
   context.fillStyle = COLORS.ink;
   context.font = `500 ${zh ? 27 : 29}px ${fonts.body}`;
   drawWrapped(context, data.verdict.brutalTruth, 92, 752, 492, 5, 38, data.locale);
@@ -361,7 +428,13 @@ function drawPageOne(data: PdfReportData, fonts: Fonts): HTMLCanvasElement {
   drawRule(context, 1006);
   context.fillStyle = COLORS.muted;
   context.font = `600 18px ${fonts.mono}`;
-  context.fillText(zh ? "五维评分" : "FIVE-DIMENSION SCORECARD", 92, 1038);
+  context.fillText(
+    data.verdict.assessment
+      ? zh ? "五域证据等级" : "FIVE-DOMAIN EVIDENCE PROFILE"
+      : zh ? "旧版五维评分" : "LEGACY FIVE-DIMENSION SCORECARD",
+    92,
+    1038,
+  );
   context.textAlign = "right";
   context.fillStyle = COLORS.red;
   context.fillText(verdictCopy(data.verdict.verdict, data.locale), 1144, 1038);
@@ -369,18 +442,22 @@ function drawPageOne(data: PdfReportData, fonts: Fonts): HTMLCanvasElement {
 
   scorecardRows(data).forEach((item, index) => {
     const y = 1092 + index * 57;
-    const clamped = Math.max(0, Math.min(10, item.value));
+    const clamped = Math.max(0, Math.min(item.max, item.value));
     context.fillStyle = COLORS.ink;
     context.font = `600 22px ${fonts.body}`;
     context.fillText(item.label, 92, y);
     context.fillStyle = "#d8cfc1";
     context.fillRect(440, y + 5, 580, 14);
     context.fillStyle = COLORS.red;
-    context.fillRect(440, y + 5, 580 * (clamped / 10), 14);
+    context.fillRect(440, y + 5, 580 * (clamped / item.max), 14);
     context.fillStyle = COLORS.ink;
     context.font = `700 22px ${fonts.mono}`;
     context.textAlign = "right";
-    context.fillText(`${clamped}/10`, 1144, y - 2);
+    context.fillText(
+      data.verdict.assessment ? `E${clamped}` : `${clamped}/${item.max}`,
+      1144,
+      y - 2,
+    );
     context.textAlign = "left";
   });
 
@@ -419,10 +496,18 @@ function drawPageOne(data: PdfReportData, fonts: Fonts): HTMLCanvasElement {
 
   context.fillStyle = COLORS.muted;
   context.font = `500 16px ${fonts.mono}`;
-  context.fillText(
-    `${pdfReportModeCopy(data.provenance, data.locale)} · ${evidenceModeCopy(data.provenance, data.locale)}`,
+  drawWrapped(
+    context,
+    `${pdfReportModeCopy(data.provenance, data.locale)} · ${evidenceModeCopy(data.provenance, data.locale)}` +
+      (data.verdict.assessment
+        ? ` · ${data.verdict.assessment.rubricVersion} · ${data.verdict.assessment.passedGates}/${data.verdict.assessment.totalGates} gates`
+        : " · legacy weighted rubric"),
     92,
     1602,
+    760,
+    1,
+    20,
+    data.locale,
   );
   context.textAlign = "right";
   context.fillText(
@@ -453,145 +538,248 @@ function sourceHost(url: string): string {
   }
 }
 
-function nextActions(data: PdfReportData): string[] {
-  const zh = isChineseLocale(data.locale);
-  const weakest = data.weakest.slice(0, 2);
-  const actions = [data.verdict.recommendedPivot];
-  weakest.forEach((item) => {
-    actions.push(
-      zh
-        ? `为 ${item.agent} 补上具体访谈对象、样本量和可验证数据。`
-        : `Bring one named source, a sample size, and a measurable signal back to ${item.agent}.`,
-    );
-  });
-  if (actions.length < 3) {
-    actions.push(
-      zh
-        ? "带着一个可验证的数据点重新答辩，并比较新旧分数。"
-        : "Return with one verifiable data point and compare the new score with this run.",
-    );
-  }
-  return actions.slice(0, 3);
+function evidenceKindCopy(kind: FounderEvidenceKind, level: number, locale: AppLocale): string {
+  const labels: Record<FounderEvidenceKind, { en: string; zh: string }> = {
+    claim: { en: "Claim only", zh: "只有主张" },
+    secondary: { en: "Secondary research", zh: "二手资料" },
+    interview: { en: "First-hand interview", zh: "一手访谈" },
+    behavior: { en: "Observed behavior", zh: "观察行为" },
+    commitment: { en: "Economic commitment", zh: "经济承诺" },
+  };
+  const label = labels[kind];
+  return `${isChineseLocale(locale) ? label.zh : label.en} · E${level}`;
+}
+
+function evidenceDirectionCopy(direction: EvidenceDirection, locale: AppLocale): string {
+  const labels: Record<EvidenceDirection, { en: string; zh: string }> = {
+    untested: { en: "Untested", zh: "尚未测试" },
+    supports: { en: "Supports hypothesis", zh: "支持当前假设" },
+    mixed: { en: "Mixed / uncertain", zh: "混合 / 不确定" },
+    contradicts: { en: "Contradicts hypothesis", zh: "反驳当前假设" },
+  };
+  const label = labels[direction];
+  return isChineseLocale(locale) ? label.zh : label.en;
+}
+
+function auditValue(
+  value: string,
+  locale: AppLocale,
+  emptyEnglish: string,
+  emptyChinese: string,
+): string {
+  return value || (isChineseLocale(locale) ? emptyChinese : emptyEnglish);
 }
 
 function drawPageTwo(data: PdfReportData, fonts: Fonts): HTMLCanvasElement {
   const { canvas, context } = createPage();
   const zh = isChineseLocale(data.locale);
+  const audit = pdfEvidenceAuditRecord(data);
+  const submitted = audit.submittedEvidence;
   drawFrame(context, fonts, 2);
 
   context.fillStyle = COLORS.muted;
   context.font = `500 20px ${fonts.mono}`;
   context.textAlign = "right";
-  context.fillText(zh ? "答辩发现 · 证据 · 行动" : "DEFENSE FINDINGS · EVIDENCE · ACTIONS", 1144, 91);
+  context.fillText(zh ? "F1 提交记录 · 判决 · 实验" : "F1 SUBMISSION · VERDICT · EXPERIMENT", 1144, 91);
   context.textAlign = "left";
   drawRule(context, 164);
 
   context.fillStyle = COLORS.ink;
   context.font = `700 ${zh ? 40 : 44}px ${fonts.body}`;
-  context.fillText(zh ? "最薄弱的三轮答辩" : "Three weakest defenses", 92, 194);
+  context.fillText(zh ? "提交证据快照" : "Submitted evidence snapshot", 92, 194);
   context.fillStyle = COLORS.muted;
-  context.font = `500 20px ${fonts.body}`;
+  context.font = `600 17px ${fonts.mono}`;
   context.fillText(
-    zh ? "保留问题、回答摘录和评审反馈，方便复盘与课堂讨论。" : "Questions, answer excerpts, and panel feedback for review and discussion.",
+    zh
+      ? "F1 · 创始人自述 · 已冻结用于本次判决 · 未经独立核验"
+      : "F1 · SELF-REPORTED · FROZEN FOR THIS VERDICT · NOT INDEPENDENTLY VERIFIED",
     92,
-    250,
+    252,
   );
 
-  const findings = data.weakest.slice(0, 3);
-  if (findings.length === 0) {
-    context.fillStyle = COLORS.paperRaised;
-    context.fillRect(92, 310, 1052, 190);
+  context.fillStyle = COLORS.paperRaised;
+  context.fillRect(92, 300, 1052, 404);
+  context.fillStyle = COLORS.red;
+  context.fillRect(92, 300, 7, 404);
+
+  const snapshotMeta = [
+    {
+      label: zh ? "判决" : "VERDICT",
+      value: verdictCopy(audit.verdict, data.locale),
+      x: 122,
+      width: 145,
+    },
+    {
+      label: zh ? "阶段" : "STAGE",
+      value: submitted.stage.toUpperCase(),
+      x: 292,
+      width: 135,
+    },
+    {
+      label: zh ? "证据类型" : "EVIDENCE TYPE",
+      value: evidenceKindCopy(submitted.evidenceKind, submitted.evidenceLevel, data.locale),
+      x: 452,
+      width: 250,
+    },
+    {
+      label: zh ? "数据点" : "COUNT",
+      value: String(submitted.evidenceCount),
+      x: 732,
+      width: 90,
+    },
+    {
+      label: zh ? "结果方向" : "DIRECTION",
+      value: evidenceDirectionCopy(submitted.evidenceDirection, data.locale),
+      x: 852,
+      width: 260,
+    },
+  ];
+  snapshotMeta.forEach((item) => {
     context.fillStyle = COLORS.muted;
-    context.font = `500 28px ${fonts.body}`;
-    context.fillText(zh ? "本报告没有可恢复的已评分回答。" : "No scored answers were recovered for this report.", 126, 375);
+    context.font = `600 14px ${fonts.mono}`;
+    context.fillText(item.label, item.x, 328);
+    context.fillStyle = item.label === (zh ? "判决" : "VERDICT") ? COLORS.red : COLORS.ink;
+    context.font = `700 ${zh ? 21 : 22}px ${fonts.body}`;
+    drawWrapped(context, item.value, item.x, 354, item.width, 2, 27, data.locale);
+  });
+
+  context.fillStyle = COLORS.muted;
+  context.font = `600 14px ${fonts.mono}`;
+  context.fillText(zh ? "规则版本" : "RUBRIC VERSION", 122, 420);
+  context.fillStyle = COLORS.ink;
+  context.font = `600 18px ${fonts.mono}`;
+  context.fillText(audit.rubricVersion, 122, 446);
+
+  context.fillStyle = COLORS.muted;
+  context.font = `600 14px ${fonts.mono}`;
+  context.fillText(zh ? "当前替代方案" : "CURRENT ALTERNATIVE", 122, 494);
+  context.fillStyle = COLORS.ink;
+  context.font = `500 ${zh ? 21 : 22}px ${fonts.body}`;
+  drawWrapped(
+    context,
+    auditValue(submitted.currentAlternative, data.locale, "Not submitted", "未提交"),
+    122,
+    520,
+    964,
+    2,
+    29,
+    data.locale,
+  );
+
+  context.fillStyle = COLORS.muted;
+  context.font = `600 14px ${fonts.mono}`;
+  context.fillText(zh ? "观察摘要" : "EVIDENCE SUMMARY", 122, 586);
+  context.fillStyle = COLORS.ink;
+  context.font = `500 ${zh ? 21 : 22}px ${fonts.body}`;
+  drawWrapped(
+    context,
+    auditValue(
+      submitted.evidenceSummary,
+      data.locale,
+      "No observation submitted",
+      "未提交观察结果",
+    ),
+    122,
+    612,
+    964,
+    3,
+    27,
+    data.locale,
+  );
+
+  const experimentTop = 748;
+  drawRule(context, experimentTop);
+  context.fillStyle = COLORS.ink;
+  context.font = `700 ${zh ? 34 : 37}px ${fonts.body}`;
+  context.fillText(zh ? "下一项预注册实验" : "Next precommitted experiment", 92, experimentTop + 28);
+
+  if (audit.nextExperiment) {
+    const experiment = audit.nextExperiment;
+    context.fillStyle = COLORS.muted;
+    context.font = `600 14px ${fonts.mono}`;
+    context.fillText(zh ? "假设" : "HYPOTHESIS", 92, 830);
+    context.fillStyle = COLORS.ink;
+    context.font = `600 ${zh ? 22 : 23}px ${fonts.body}`;
+    drawWrapped(context, experiment.hypothesis, 92, 858, 1052, 3, 30, data.locale);
+
+    context.fillStyle = COLORS.muted;
+    context.font = `600 14px ${fonts.mono}`;
+    context.fillText(zh ? "方法" : "METHOD", 92, 950);
+    context.fillStyle = COLORS.ink;
+    context.font = `500 ${zh ? 20 : 21}px ${fonts.body}`;
+    drawWrapped(context, experiment.method, 92, 978, 1052, 2, 28, data.locale);
+
+    context.fillStyle = COLORS.muted;
+    context.font = `600 14px ${fonts.mono}`;
+    context.fillText(zh ? "指标" : "METRIC", 92, 1048);
+    context.fillStyle = COLORS.ink;
+    context.font = `500 ${zh ? 20 : 21}px ${fonts.body}`;
+    drawWrapped(context, experiment.metric, 92, 1076, 1052, 2, 28, data.locale);
+
+    context.fillStyle = "#eee6d9";
+    context.fillRect(92, 1150, 510, 154);
+    context.fillRect(634, 1150, 510, 154);
+    context.fillStyle = COLORS.muted;
+    context.font = `600 14px ${fonts.mono}`;
+    context.fillText(zh ? "通过阈值" : "PASS THRESHOLD", 118, 1174);
+    context.fillText(zh ? "失败阈值" : "FAIL THRESHOLD", 660, 1174);
+    context.fillStyle = COLORS.ink;
+    context.font = `500 ${zh ? 19 : 20}px ${fonts.body}`;
+    drawWrapped(context, experiment.passThreshold, 118, 1202, 458, 3, 26, data.locale);
+    drawWrapped(context, experiment.failThreshold, 660, 1202, 458, 3, 26, data.locale);
+
+    context.fillStyle = COLORS.muted;
+    context.font = `600 14px ${fonts.mono}`;
+    context.fillText(zh ? "时限" : "TIMEBOX", 92, 1332);
+    context.fillStyle = COLORS.red;
+    context.font = `700 23px ${fonts.body}`;
+    context.fillText(experiment.timebox, 212, 1326);
   } else {
-    findings.forEach((item, index) => {
-      const top = 300 + index * 252;
-      context.fillStyle = index % 2 === 0 ? "#eee6d9" : "#e8dfd1";
-      context.fillRect(92, top, 1052, 232);
-      context.fillStyle = COLORS.red;
-      context.fillRect(92, top, 6, 232);
-
-      context.fillStyle = COLORS.muted;
-      context.font = `600 17px ${fonts.mono}`;
-      context.fillText(`${String(index + 1).padStart(2, "0")} · ${item.agent.toUpperCase()}`, 122, top + 22);
-      context.textAlign = "right";
-      context.fillStyle = COLORS.red;
-      context.font = `700 24px ${fonts.mono}`;
-      context.fillText(`${item.score}/10`, 1112, top + 18);
-      context.textAlign = "left";
-
-      context.fillStyle = COLORS.ink;
-      context.font = `700 ${zh ? 24 : 26}px ${fonts.body}`;
-      drawWrapped(context, item.question, 122, top + 54, 960, 2, 31, data.locale);
-
-      context.fillStyle = COLORS.muted;
-      context.font = `600 14px ${fonts.mono}`;
-      context.fillText(zh ? "回答摘录" : "ANSWER EXCERPT", 122, top + 121);
-      context.fillStyle = COLORS.ink;
-      context.font = `500 ${zh ? 20 : 21}px ${fonts.body}`;
-      drawWrapped(context, item.answer, 262, top + 116, 820, 2, 27, data.locale);
-
-      context.fillStyle = COLORS.muted;
-      context.font = `600 14px ${fonts.mono}`;
-      context.fillText(zh ? "评审反馈" : "PANEL NOTE", 122, top + 181);
-      context.fillStyle = COLORS.ink;
-      context.font = `500 ${zh ? 20 : 21}px ${fonts.body}`;
-      drawWrapped(context, item.critique, 262, top + 176, 820, 2, 27, data.locale);
-    });
+    context.fillStyle = COLORS.muted;
+    context.font = `500 22px ${fonts.body}`;
+    context.fillText(
+      zh ? "本轮没有结构化的下一项实验。" : "No structured next experiment was attached to this run.",
+      92,
+      848,
+    );
   }
 
-  const evidenceTop = 1080;
-  drawRule(context, evidenceTop);
+  const sourcesTop = 1400;
+  drawRule(context, sourcesTop);
   context.fillStyle = COLORS.muted;
-  context.font = `600 18px ${fonts.mono}`;
-  context.fillText(zh ? "证据来源" : "EVIDENCE SOURCES", 92, evidenceTop + 28);
+  context.font = `600 16px ${fonts.mono}`;
+  context.fillText(zh ? "网页摘要索引" : "WEB-SUMMARY SOURCE INDEX", 92, sourcesTop + 26);
   context.textAlign = "right";
-  context.fillText(evidenceModeCopy(data.provenance, data.locale).toUpperCase(), 1144, evidenceTop + 28);
+  context.fillText(evidenceModeCopy(data.provenance, data.locale).toUpperCase(), 1144, sourcesTop + 26);
   context.textAlign = "left";
 
   if (data.verdict.evidence.length === 0) {
     context.fillStyle = COLORS.muted;
-    context.font = `500 22px ${fonts.body}`;
-    context.fillText(zh ? "本轮未提供可列出的证据来源。" : "No evidence sources were attached to this run.", 92, evidenceTop + 74);
+    context.font = `500 19px ${fonts.body}`;
+    context.fillText(zh ? "本轮没有网页摘要来源。" : "No web-summary sources were attached.", 92, 1470);
   } else {
     data.verdict.evidence.slice(0, 3).forEach((item, index) => {
-      const y = evidenceTop + 72 + index * 76;
+      const y = 1468 + index * 43;
       context.fillStyle = COLORS.red;
-      context.font = `700 16px ${fonts.mono}`;
-      context.fillText(sourceTypeCopy(item.sourceType, data.locale), 92, y);
+      context.font = `700 14px ${fonts.mono}`;
+      context.fillText(`W${index + 1} · ${sourceTypeCopy(item.sourceType, data.locale)}`, 92, y);
       context.fillStyle = COLORS.ink;
-      context.font = `600 20px ${fonts.body}`;
-      drawWrapped(context, item.title, 250, y - 2, 590, 1, 26, data.locale);
+      context.font = `500 18px ${fonts.body}`;
+      drawWrapped(context, item.title, 280, y - 2, 600, 1, 24, data.locale);
       context.fillStyle = COLORS.muted;
-      context.font = `500 16px ${fonts.mono}`;
+      context.font = `500 14px ${fonts.mono}`;
       context.textAlign = "right";
       context.fillText(sourceHost(item.url), 1144, y + 1);
       context.textAlign = "left";
-      context.font = `500 18px ${fonts.body}`;
-      drawWrapped(context, item.claim, 250, y + 27, 894, 1, 24, data.locale);
     });
   }
-
-  const actionsTop = 1400;
-  drawRule(context, actionsTop);
-  context.fillStyle = COLORS.muted;
-  context.font = `600 18px ${fonts.mono}`;
-  context.fillText(zh ? "下一步" : "NEXT ACTIONS", 92, actionsTop + 28);
-  nextActions(data).forEach((action, index) => {
-    const y = actionsTop + 68 + index * 58;
-    context.fillStyle = COLORS.red;
-    context.font = `700 21px ${fonts.mono}`;
-    context.fillText(String(index + 1).padStart(2, "0"), 92, y);
-    context.fillStyle = COLORS.ink;
-    context.font = `500 ${zh ? 20 : 21}px ${fonts.body}`;
-    drawWrapped(context, action, 150, y - 2, 994, 2, 27, data.locale);
-  });
 
   context.fillStyle = COLORS.muted;
   context.font = `500 15px ${fonts.mono}`;
   context.fillText(
-    zh ? "启发式 AI 排练结果 · 分享前请核验来源 · 不构成投资建议" : "HEURISTIC AI REHEARSAL · VERIFY SOURCES BEFORE SHARING · NOT INVESTMENT ADVICE",
+    zh
+      ? "F1 为创始人自述 · 分享前检查机密或可识别信息 · 不构成投资建议"
+      : "F1 IS SELF-REPORTED · REVIEW CONFIDENTIAL OR IDENTIFYING DETAILS BEFORE SHARING · NOT INVESTMENT ADVICE",
     92,
     1625,
   );
@@ -616,11 +804,25 @@ export async function buildPdfReport(data: PdfReportData): Promise<Blob> {
 
   const fonts = reportFonts(data.locale);
   const canvases = [drawPageOne(data, fonts), drawPageTwo(data, fonts)];
+  const audit = pdfEvidenceAuditRecord(data);
   const { PDFDocument } = await import("pdf-lib");
   const pdf = await PDFDocument.create();
   pdf.setTitle(`PitchSlayer - ${data.brief.idea || "Idea defense report"}`);
   pdf.setAuthor("PitchSlayer");
-  pdf.setSubject("Idea defense rehearsal report");
+  pdf.setSubject(
+    `PitchSlayer evidence export v3 · ${audit.rubricVersion} · verdict ${audit.verdict}`,
+  );
+  pdf.setKeywords([
+    "PitchSlayer",
+    "evidence export v3",
+    audit.rubricVersion,
+    `verdict:${audit.verdict}`,
+    "F1:self-reported",
+    `stage:${audit.submittedEvidence.stage}`,
+    `evidence-kind:${audit.submittedEvidence.evidenceKind}`,
+    `evidence-count:${audit.submittedEvidence.evidenceCount}`,
+    `evidence-direction:${audit.submittedEvidence.evidenceDirection}`,
+  ]);
   pdf.setCreator("PitchSlayer");
   pdf.setProducer("PitchSlayer");
   pdf.setCreationDate(new Date());

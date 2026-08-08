@@ -143,8 +143,8 @@ async function postJson<T>(
 
 // Live search (up to ~9s) plus live model inference can exceed the old 12s
 // default at p95; timing out client-side wastes the spend and drops the grade.
-const VERDICT_TIMEOUT_MS = 35_000;
-const COMBAT_TIMEOUT_MS = 30_000;
+const VERDICT_TIMEOUT_MS = 45_000;
+const COMBAT_TIMEOUT_MS = 40_000;
 
 export function postVerdict(
   request: VerdictRequest,

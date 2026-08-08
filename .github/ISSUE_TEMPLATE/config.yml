@@ -5,4 +5,4 @@ contact_links:
     about: Reproduce the issue on the current production build.
   - name: Read the scoring methodology
     url: https://pitchslayer.vercel.app/methodology
-    about: Review the rubric, weights, formulas, and limitations before challenging a score.
+    about: Review the evidence ladder, stage gates, decision rules, and limitations before challenging a result.

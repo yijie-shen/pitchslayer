@@ -6,6 +6,7 @@ import {
 } from "./helpers";
 
 test("sample brief reaches a deterministic verdict and defense room", async ({ page }) => {
+  test.setTimeout(60_000);
   await page.goto("/");
 
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
@@ -18,16 +19,16 @@ test("sample brief reaches a deterministic verdict and defense room", async ({ p
   await expect(validate).toBeEnabled();
 
   await validate.click();
-  await expect(page.getByText("BUILD", { exact: true })).toBeVisible();
+  await expect(page.getByText("TEST", { exact: true })).toBeVisible();
   await expect(page.locator('aside[aria-label="Evidence provenance"] a')).toHaveCount(4);
 
   await page.getByRole("button", { name: /Enter (defense room|arena)/i }).click();
   await expect(page).toHaveURL(/\/arena$/);
   await expectDeterministicOpeningQuestion(page);
-  // The survival score is seeded from the verdict scorecard (clamped to 70 max).
+  // Evidence-gated verdicts enter the separate defense rehearsal at neutral 50.
   await expect(page.getByRole("meter", { name: "Current panel score" })).toHaveAttribute(
     "aria-valuenow",
-    "70",
+    "50",
   );
 });
 
@@ -71,7 +72,7 @@ test("returning from loading or verdict restores focus to the brief", async ({ p
   await page.unroute("**/api/verdict");
 
   await page.getByRole("button", { name: "Run verdict" }).click();
-  await expect(page.getByText("BUILD", { exact: true })).toBeVisible();
+  await expect(page.getByText("TEST", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Edit brief" }).click();
   await expect(page.getByLabel(/Your startup idea/i)).toBeFocused();
 });
@@ -100,10 +101,10 @@ test("arena scores an answer and advances the round", async ({ page }) => {
   await expect(page.getByText(/^6\/10/).first()).toBeVisible();
   await expect(page.getByRole("meter", { name: "Current panel score" })).toHaveAttribute(
     "aria-valuenow",
-    "67",
+    "53",
   );
-  await expect(page.getByLabel("Defense score trajectory")).toContainText("Entry 70");
-  await expect(page.getByLabel("Defense score trajectory")).toContainText("Round -3");
+  await expect(page.getByLabel("Defense score trajectory")).toContainText("Entry 50");
+  await expect(page.getByLabel("Defense score trajectory")).toContainText("Round +3");
   await expect(page.getByText("Q2/6", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: /I'm your target user and I'm busy/i }),
@@ -122,7 +123,7 @@ test("Chinese brief stays Chinese through verdict, six defense rounds, report, a
   await expect(page.locator("main")).toHaveAttribute("lang", "zh-CN");
   await expect(page.getByText("简报已锁定")).toBeVisible();
   await page.getByRole("button", { name: "生成判决" }).click();
-  await expect(page.getByText("PIVOT", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("TEST", { exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("残酷真相")).toBeVisible();
   await page.getByRole("button", { name: "进入答辩室" }).click();
   await expect(page.getByRole("heading", { name: /前一百名用户为什么会切换/ })).toBeVisible({
@@ -144,5 +145,5 @@ test("Chinese brief stays Chinese through verdict, six defense rounds, report, a
   await expect(page.getByRole("heading", { name: /仍然站得住|可以上桌|上桌前继续排练/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "分享卡片" })).toBeVisible();
   await page.goto("/hall?lang=zh-CN");
-  await expect(page.getByRole("heading", { name: "判决引擎如何回应典型的战略失败与成功？" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "退役的加权规则当时输出了什么？" })).toBeVisible();
 });

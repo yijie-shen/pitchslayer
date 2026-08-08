@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { shareCardAlt, shareModeCopy } from "@/app/components/ShareCardButton";
+import {
+  defenseStamp,
+  shareCardAlt,
+  shareModeCopy,
+} from "@/app/components/ShareCardButton";
 import type { Provenance } from "@/lib/types";
 
 const DEMO: Provenance = {
@@ -9,6 +13,15 @@ const DEMO: Provenance = {
 };
 
 describe("share-card trust copy", () => {
+  it("never translates a defense score into a venture verdict", () => {
+    expect(defenseStamp(88)).toBe("DEFENSE ≥ 80");
+    expect(defenseStamp(64)).toBe("KEEP REHEARSING");
+    expect(defenseStamp(30)).toBe("DEFENSE NEEDS WORK");
+    expect([defenseStamp(88), defenseStamp(64), defenseStamp(30)].join(" ")).not.toMatch(
+      /BUILD|TEST|PIVOT|KILL/,
+    );
+  });
+
   it("labels deterministic demo output without claiming a live AI panel", () => {
     expect(shareModeCopy(DEMO)).toMatchObject({
       badge: "DETERMINISTIC DEMO",
@@ -30,16 +43,17 @@ describe("share-card trust copy", () => {
     expect(
       shareCardAlt({
         score: 64,
-        entryScore: 46,
-        scorePath: [46, 54, 58, 60, 62, 63, 64],
+        entryScore: 50,
+        scorePath: [50, 54, 58, 60, 62, 63, 64],
         idea: "CoursePicker",
+        ventureVerdict: "TEST",
         locale: "en",
         label: "Still standing",
         rounds: 6,
         provenance: DEMO,
       }),
     ).toContain(
-      "PitchSlayer rehearsal report: Still standing, 64 out of 100 after 6 rounds, deterministic demo panel.",
+      "PitchSlayer report: venture evidence verdict TEST. Defense rehearsal: Still standing, entry 50, final 64 out of 100 after 6 rounds, deterministic demo panel.",
     );
   });
 
@@ -51,14 +65,15 @@ describe("share-card trust copy", () => {
     expect(
       shareCardAlt({
         score: 64,
-        entryScore: 46,
-        scorePath: [46, 54, 58, 60, 62, 63, 64],
+        entryScore: 50,
+        scorePath: [50, 54, 58, 60, 62, 63, 64],
         idea: "留学生选课助手",
+        ventureVerdict: "TEST",
         locale: "zh-CN",
         label: "仍然站得住",
         rounds: 6,
         provenance: DEMO,
       }),
-    ).toContain("入场 46 分，经过 6 轮后最终 64 分，确定性演示评审团");
+    ).toContain("创业证据判定 TEST。答辩演练：仍然站得住，入场 50 分，经过 6 轮后最终 64/100，确定性演示评审团");
   });
 });

@@ -9,20 +9,34 @@ import {
   useSyncExternalStore,
 } from "react";
 import { ApiClientError, postVerdict } from "@/lib/api-client";
-import type { BriefSnapshot, SessionContextV1, VerdictResult } from "@/lib/types";
+import type {
+  BriefSnapshot,
+  EvidenceDirection,
+  FounderEvidenceKind,
+  SessionContextV1,
+  VentureStage,
+  VerdictResult,
+} from "@/lib/types";
+import { normalizeBrief } from "@/lib/rubric";
 import { parseSessionContextV1 } from "@/lib/validation";
 
 export const VERDICT_STAGES = [
   "Parsing the brief",
-  "Scanning incumbents",
-  "Reading pain threads",
-  "Scoring the wedge",
-  "Calling the verdict",
+  "Retrieving market sources",
+  "Checking evidence references",
+  "Applying stage gates",
+  "Returning the next action",
 ] as const;
 
 export const SAMPLE_BRIEF: BriefSnapshot = {
   idea: "Visa-aware travel planner for international students",
   targetUser: "F-1 students at US universities",
+  currentAlternative: "Google Search, ChatGPT, and university international offices",
+  ventureStage: "explore",
+  evidenceKind: "claim",
+  evidenceCount: 0,
+  evidenceDirection: "untested",
+  evidenceSummary: "",
 };
 
 export type VerdictStatus = "intake" | "loading" | "verdict";
@@ -96,12 +110,45 @@ function resolveStoredState(raw: string): StoredVerdictState {
       const candidate = JSON.parse(draftRaw) as Partial<BriefSnapshot>;
       if (
         (candidate.idea === undefined || typeof candidate.idea === "string") &&
-        (candidate.targetUser === undefined || typeof candidate.targetUser === "string")
+        (candidate.targetUser === undefined || typeof candidate.targetUser === "string") &&
+        (candidate.currentAlternative === undefined ||
+          typeof candidate.currentAlternative === "string") &&
+        (candidate.evidenceSummary === undefined || typeof candidate.evidenceSummary === "string") &&
+        (candidate.evidenceCount === undefined ||
+          (Number.isInteger(candidate.evidenceCount) &&
+            candidate.evidenceCount >= 0 &&
+            candidate.evidenceCount <= 10_000)) &&
+        (candidate.ventureStage === undefined ||
+          candidate.ventureStage === "explore" ||
+          candidate.ventureStage === "validate" ||
+          candidate.ventureStage === "commit") &&
+        (candidate.evidenceKind === undefined ||
+          candidate.evidenceKind === "claim" ||
+          candidate.evidenceKind === "secondary" ||
+          candidate.evidenceKind === "interview" ||
+          candidate.evidenceKind === "behavior" ||
+          candidate.evidenceKind === "commitment") &&
+        (candidate.evidenceDirection === undefined ||
+          candidate.evidenceDirection === "untested" ||
+          candidate.evidenceDirection === "supports" ||
+          candidate.evidenceDirection === "mixed" ||
+          candidate.evidenceDirection === "contradicts") &&
+        !(
+          candidate.evidenceKind === "claim" &&
+          candidate.evidenceDirection !== undefined &&
+          candidate.evidenceDirection !== "untested"
+        )
       ) {
-        draft = {
+        draft = normalizeBrief({
           idea: candidate.idea ?? "",
           targetUser: candidate.targetUser ?? "",
-        };
+          currentAlternative: candidate.currentAlternative,
+          ventureStage: candidate.ventureStage,
+          evidenceKind: candidate.evidenceKind,
+          evidenceCount: candidate.evidenceCount,
+          evidenceDirection: candidate.evidenceDirection,
+          evidenceSummary: candidate.evidenceSummary,
+        });
       } else {
         invalidDraft = true;
       }
@@ -159,6 +206,13 @@ export function useVerdictSession() {
   const stored = useMemo(() => resolveStoredState(rawStorage), [rawStorage]);
   const [ideaOverride, setIdeaState] = useState<string | null>(null);
   const [targetUserOverride, setTargetUserState] = useState<string | null>(null);
+  const [currentAlternativeOverride, setCurrentAlternativeState] = useState<string | null>(null);
+  const [ventureStageOverride, setVentureStageState] = useState<VentureStage | null>(null);
+  const [evidenceKindOverride, setEvidenceKindState] = useState<FounderEvidenceKind | null>(null);
+  const [evidenceCountOverride, setEvidenceCountState] = useState<number | null>(null);
+  const [evidenceDirectionOverride, setEvidenceDirectionState] =
+    useState<EvidenceDirection | null>(null);
+  const [evidenceSummaryOverride, setEvidenceSummaryState] = useState<string | null>(null);
   const [statusOverride, setStatus] = useState<VerdictStatus | null>(null);
   const [stage, setStage] = useState(0);
   const [resultOverride, setResult] = useState<VerdictResult | null | undefined>(undefined);
@@ -171,8 +225,19 @@ export function useVerdictSession() {
   const busyRef = useRef(false);
   const stageTimerRef = useRef<number | null>(null);
   const storedBrief = stored.context?.brief ?? stored.draft;
+  const normalizedStoredBrief = normalizeBrief(
+    storedBrief ?? { idea: "", targetUser: "" },
+  );
   const idea = ideaOverride ?? storedBrief?.idea ?? "";
   const targetUser = targetUserOverride ?? storedBrief?.targetUser ?? "";
+  const currentAlternative =
+    currentAlternativeOverride ?? normalizedStoredBrief.currentAlternative;
+  const ventureStage = ventureStageOverride ?? normalizedStoredBrief.ventureStage;
+  const evidenceKind = evidenceKindOverride ?? normalizedStoredBrief.evidenceKind;
+  const evidenceCount = evidenceCountOverride ?? normalizedStoredBrief.evidenceCount;
+  const evidenceDirection =
+    evidenceDirectionOverride ?? normalizedStoredBrief.evidenceDirection;
+  const evidenceSummary = evidenceSummaryOverride ?? normalizedStoredBrief.evidenceSummary;
   const result =
     resultOverride !== undefined ? resultOverride : (stored.context?.verdict ?? null);
   const validatedBrief =
@@ -204,8 +269,28 @@ export function useVerdictSession() {
 
   useEffect(() => {
     if (!stored.ready || status !== "intake") return;
-    writeDraft({ idea, targetUser });
-  }, [idea, status, stored.ready, targetUser]);
+    writeDraft({
+      idea,
+      targetUser,
+      currentAlternative,
+      ventureStage,
+      evidenceKind,
+      evidenceCount,
+      evidenceDirection,
+      evidenceSummary,
+    });
+  }, [
+    currentAlternative,
+    evidenceCount,
+    evidenceDirection,
+    evidenceKind,
+    evidenceSummary,
+    idea,
+    status,
+    stored.ready,
+    targetUser,
+    ventureStage,
+  ]);
 
   const invalidateResult = useCallback(() => {
     requestIdRef.current += 1;
@@ -215,13 +300,29 @@ export function useVerdictSession() {
     clearStageTimer();
     setIdeaState(idea);
     setTargetUserState(targetUser);
+    setCurrentAlternativeState(currentAlternative);
+    setVentureStageState(ventureStage);
+    setEvidenceKindState(evidenceKind);
+    setEvidenceCountState(evidenceCount);
+    setEvidenceDirectionState(evidenceDirection);
+    setEvidenceSummaryState(evidenceSummary);
     setResult(null);
     setValidatedBrief(null);
     setStatus("intake");
     setStage(0);
     setError("");
     writeStoredContext(null);
-  }, [clearStageTimer, idea, targetUser]);
+  }, [
+    clearStageTimer,
+    currentAlternative,
+    evidenceCount,
+    evidenceDirection,
+    evidenceKind,
+    evidenceSummary,
+    idea,
+    targetUser,
+    ventureStage,
+  ]);
 
   const setIdea = useCallback(
     (value: string) => {
@@ -241,16 +342,87 @@ export function useVerdictSession() {
     [invalidateResult, result, status, targetUser],
   );
 
+  const setCurrentAlternative = useCallback(
+    (value: string) => {
+      if (value === currentAlternative) return;
+      if (result || status !== "intake") invalidateResult();
+      setCurrentAlternativeState(value);
+    },
+    [currentAlternative, invalidateResult, result, status],
+  );
+
+  const setVentureStage = useCallback(
+    (value: VentureStage) => {
+      if (value === ventureStage) return;
+      if (result || status !== "intake") invalidateResult();
+      setVentureStageState(value);
+    },
+    [invalidateResult, result, status, ventureStage],
+  );
+
+  const setEvidenceKind = useCallback(
+    (value: FounderEvidenceKind) => {
+      if (value === evidenceKind) return;
+      if (result || status !== "intake") invalidateResult();
+      setEvidenceKindState(value);
+      if (value === "claim") {
+        setEvidenceCountState(0);
+        setEvidenceDirectionState("untested");
+        setEvidenceSummaryState("");
+      }
+    },
+    [evidenceKind, invalidateResult, result, status],
+  );
+
+  const setEvidenceCount = useCallback(
+    (value: number) => {
+      if (value === evidenceCount) return;
+      if (result || status !== "intake") invalidateResult();
+      setEvidenceCountState(value);
+    },
+    [evidenceCount, invalidateResult, result, status],
+  );
+
+  const setEvidenceDirection = useCallback(
+    (value: EvidenceDirection) => {
+      if (value === evidenceDirection) return;
+      if (result || status !== "intake") invalidateResult();
+      setEvidenceDirectionState(value);
+    },
+    [evidenceDirection, invalidateResult, result, status],
+  );
+
+  const setEvidenceSummary = useCallback(
+    (value: string) => {
+      if (value === evidenceSummary) return;
+      if (result || status !== "intake") invalidateResult();
+      setEvidenceSummaryState(value);
+    },
+    [evidenceSummary, invalidateResult, result, status],
+  );
+
   const loadSample = useCallback(() => {
     invalidateResult();
     setIdeaState(SAMPLE_BRIEF.idea);
     setTargetUserState(SAMPLE_BRIEF.targetUser);
+    setCurrentAlternativeState(SAMPLE_BRIEF.currentAlternative ?? "");
+    setVentureStageState(SAMPLE_BRIEF.ventureStage ?? "explore");
+    setEvidenceKindState(SAMPLE_BRIEF.evidenceKind ?? "claim");
+    setEvidenceCountState(SAMPLE_BRIEF.evidenceCount ?? 0);
+    setEvidenceDirectionState(SAMPLE_BRIEF.evidenceDirection ?? "untested");
+    setEvidenceSummaryState(SAMPLE_BRIEF.evidenceSummary ?? "");
   }, [invalidateResult]);
 
   const reset = useCallback(() => {
     invalidateResult();
     setIdeaState("");
     setTargetUserState("");
+    setCurrentAlternativeState("");
+    setVentureStageState("explore");
+    setEvidenceKindState("claim");
+    setEvidenceCountState(0);
+    setEvidenceDirectionState("untested");
+    setEvidenceSummaryState("");
   }, [invalidateResult]);
 
   const editBrief = useCallback(() => {
@@ -273,6 +445,12 @@ export function useVerdictSession() {
     const snapshot: BriefSnapshot = {
       idea: idea.trim(),
       targetUser: targetUser.trim(),
+      currentAlternative: currentAlternative.trim(),
+      ventureStage,
+      evidenceKind,
+      evidenceCount,
+      evidenceDirection,
+      evidenceSummary: evidenceSummary.trim(),
     };
     if (!snapshot.idea || busyRef.current) return;
 
@@ -322,7 +500,17 @@ export function useVerdictSession() {
         clearStageTimer();
       }
     }
-  }, [clearStageTimer, idea, targetUser]);
+  }, [
+    clearStageTimer,
+    currentAlternative,
+    evidenceCount,
+    evidenceDirection,
+    evidenceKind,
+    evidenceSummary,
+    idea,
+    targetUser,
+    ventureStage,
+  ]);
 
   const canEnterDefense = Boolean(result && validatedBrief && status === "verdict");
   const sessionContext = useMemo<SessionContextV1 | null>(() => {
@@ -338,6 +526,12 @@ export function useVerdictSession() {
   return {
     idea,
     targetUser,
+    currentAlternative,
+    ventureStage,
+    evidenceKind,
+    evidenceCount,
+    evidenceDirection,
+    evidenceSummary,
     status,
     stage,
     result,
@@ -348,6 +542,12 @@ export function useVerdictSession() {
     sessionContext,
     setIdea,
     setTargetUser,
+    setCurrentAlternative,
+    setVentureStage,
+    setEvidenceKind,
+    setEvidenceCount,
+    setEvidenceDirection,
+    setEvidenceSummary,
     loadSample,
     reset,
     editBrief,

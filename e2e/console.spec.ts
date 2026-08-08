@@ -16,7 +16,7 @@ test("critical verdict-to-arena flow has no console or page errors", async ({ pa
   await page.goto("/");
   await page.getByRole("button", { name: "Load sample" }).click();
   await page.getByRole("button", { name: "Run verdict" }).click();
-  await expect(page.getByText("BUILD", { exact: true })).toBeVisible();
+  await expect(page.getByText("TEST", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Enter defense room" }).click();
   await expect(page).toHaveURL(/\/arena$/);

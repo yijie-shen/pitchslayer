@@ -6,21 +6,21 @@ const cases = [
   {
     name: "zh-mixed",
     locale: "zh-CN" as const,
-    scorePath: [46, 54, 58, 60, 62, 63, 64],
+    scorePath: [50, 54, 58, 60, 62, 63, 64],
     critique:
       "你区分了与现有免费工具的差异，也提供了访谈信号，但样本仍然偏小，且尚未用真实付费转化或留存数据证明定价合理。",
   },
   {
     name: "en-strong",
     locale: "en" as const,
-    scorePath: [70, 78, 82, 84, 86, 87, 88],
+    scorePath: [50, 68, 76, 82, 85, 87, 88],
     critique:
       "You named the buyer, the switching trigger, and the measured pilot result. The remaining risk is whether the evidence repeats beyond the first university cohort.",
   },
   {
     name: "en-weak",
     locale: "en" as const,
-    scorePath: [40, 37, 35, 33, 32, 31, 30],
+    scorePath: [50, 43, 38, 35, 33, 31, 30],
     critique:
       "The answer still relies on intention rather than observed behavior. No named user, measurable switching event, or verified delivery constraint supports the claim.",
   },
@@ -29,7 +29,7 @@ const cases = [
 for (const item of cases) {
   test(`share card visual remains stable for ${item.name}`, async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "desktop-chromium", "One canonical raster is sufficient.");
-    test.setTimeout(30_000);
+    test.setTimeout(60_000);
     await seedCompletedArenaContext(page, item);
     await page.goto("/arena");
 

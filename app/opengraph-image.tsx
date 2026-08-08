@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const alt =
-  "PitchSlayer verdict desk with a warm judgment paper and red PIVOT stamp";
+  "PitchSlayer evidence-gated pitch review and AI defense rehearsal";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -44,7 +44,7 @@ export default function OpenGraphImage() {
               PITCHSLAYER
             </div>
             <div style={{ color: "rgba(243,238,227,.58)", fontSize: 13, letterSpacing: ".14em" }}>
-              CASE 01 / VERDICT
+              CASE 01 / EVIDENCE GATE
             </div>
           </div>
 
@@ -136,7 +136,7 @@ export default function OpenGraphImage() {
 
           <div style={{ display: "flex", flexDirection: "column", marginTop: "36px" }}>
             <div style={{ color: "rgba(27,25,22,.55)", fontSize: 15, letterSpacing: ".16em" }}>
-              THE PANEL FINDS
+              EVIDENCE REVIEW
             </div>
             <div
               style={{
@@ -160,8 +160,8 @@ export default function OpenGraphImage() {
                 lineHeight: 1.45,
               }}
             >
-              Get an evidence-backed BUILD / PIVOT / KILL call, then defend the idea before an AI
-              rehearsal panel.
+              Get a BUILD / TEST / PIVOT / KILL next action from source-linked evidence gates, then
+              defend the current hypothesis before an AI rehearsal panel.
             </div>
           </div>
 
@@ -181,7 +181,7 @@ export default function OpenGraphImage() {
               transform: "rotate(-7deg)",
             }}
           >
-            PIVOT
+            TEST
           </div>
         </div>
       </div>

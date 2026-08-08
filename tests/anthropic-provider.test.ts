@@ -15,6 +15,35 @@ vi.mock("@anthropic-ai/sdk", () => ({
   },
 }));
 
+function evidenceVerdictPayload(brutalTruth = "Specific pain and a narrow wedge.") {
+  return {
+    brutal_truth: brutalTruth,
+    evidence_profile: {
+      customer_problem: 2,
+      value_behavior: 1,
+      feasibility: 1,
+      viability: 0,
+      advantage: 1,
+    },
+    evidence_reasons: {
+      customer_problem: "[F1] A specific customer problem is stated.",
+      value_behavior: "[NONE] No observed behavior was supplied.",
+      feasibility: "[F1] The founder describes a bounded workflow.",
+      viability: "[NONE] No payer evidence was supplied.",
+      advantage: "[F1] The founder names an alternative.",
+    },
+    recommended_next_test: "Run one bounded customer test.",
+    next_experiment: {
+      hypothesis: "The target user will choose the proposed workflow.",
+      method: "Run five observed task tests.",
+      metric: "Independent successful completions.",
+      pass_threshold: "At least 3 of 5 complete and return.",
+      fail_threshold: "Fewer than 2 of 5 complete.",
+      timebox: "7 days",
+    },
+  };
+}
+
 afterEach(() => {
   clientOptions.length = 0;
   createMessage.mockReset();
@@ -31,25 +60,7 @@ describe("Anthropic request contract", () => {
       content: [
         {
           type: "text",
-          text: JSON.stringify({
-            verdict: "BUILD",
-            brutal_truth: "Specific pain and a narrow wedge.",
-            scorecard: {
-              pain: 8,
-              differentiation: 7,
-              feasibility: 8,
-              substitution_resistance: 6,
-              demo_potential: 9,
-            },
-            score_reasons: {
-              pain: "Specific user pain is stated.",
-              differentiation: "A named alternative is compared.",
-              feasibility: "The scope is testable.",
-              substitution_resistance: "The switching mechanism is described.",
-              demo_potential: "The workflow can be demonstrated.",
-            },
-            recommended_pivot: "Start with one university.",
-          }),
+          text: JSON.stringify(evidenceVerdictPayload()),
         },
       ],
     });
@@ -77,25 +88,9 @@ describe("Anthropic request contract", () => {
       content: [
         {
           type: "text",
-          text: JSON.stringify({
-            verdict: "PIVOT",
-            brutal_truth: "The timeout must not outlive the caller.",
-            scorecard: {
-              pain: 5,
-              differentiation: 5,
-              feasibility: 5,
-              substitution_resistance: 5,
-              demo_potential: 5,
-            },
-            score_reasons: {
-              pain: "The pain is plausible but assumed.",
-              differentiation: "The comparison is incomplete.",
-              feasibility: "The bounded request is testable.",
-              substitution_resistance: "The switching mechanism is unproven.",
-              demo_potential: "The workflow can be demonstrated.",
-            },
-            recommended_pivot: "Keep one bounded request budget.",
-          }),
+          text: JSON.stringify(
+            evidenceVerdictPayload("The timeout must not outlive the caller."),
+          ),
         },
       ],
     });
@@ -103,6 +98,6 @@ describe("Anthropic request contract", () => {
 
     await liveVerdict("Bounded timeout", "founders");
 
-    expect(clientOptions[0]).toMatchObject({ timeout: 24000, maxRetries: 0 });
+    expect(clientOptions[0]).toMatchObject({ timeout: 32000, maxRetries: 0 });
   });
 });

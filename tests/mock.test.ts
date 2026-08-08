@@ -12,14 +12,13 @@ import {
 
 describe("deterministic demo verdicts", () => {
   it.each([
-    ["AI pitch coach", "founders", "KILL"],
-    ["Visa travel assistant", "Students", "PIVOT"],
+    ["AI pitch coach", "founders"],
+    ["Visa travel assistant", "Students"],
     [
       "Visa-aware travel planner for international students",
       "F-1 students at US universities",
-      "BUILD",
     ],
-  ] as const)("classifies %s as %s", (idea, targetUser, verdict) => {
+  ] as const)("holds unsupported brief %s at TEST", (idea, targetUser) => {
     const result = mockVerdict(idea, targetUser);
 
     expect(result.provenance).toEqual({
@@ -27,10 +26,28 @@ describe("deterministic demo verdicts", () => {
       evidenceMode: "cached-demo",
       degraded: false,
     });
-    expect(result.verdict).toBe(verdict);
+    expect(result.verdict).toBe("TEST");
+    expect(result.assessment).toMatchObject({
+      founderEvidenceLevel: 0,
+      evidenceCap: 0,
+      readiness: 0,
+      profile: {
+        customerProblem: 0,
+        valueBehavior: 0,
+        feasibility: 0,
+        viability: 0,
+        advantage: 0,
+      },
+    });
+    expect(result.nextExperiment).toMatchObject({
+      metric: expect.any(String),
+      passThreshold: expect.any(String),
+      failThreshold: expect.any(String),
+      timebox: expect.any(String),
+    });
     for (const score of Object.values(result.scorecard)) {
       expect(Number.isInteger(score)).toBe(true);
-      expect(score).toBeGreaterThanOrEqual(1);
+      expect(score).toBeGreaterThanOrEqual(0);
       expect(score).toBeLessThanOrEqual(10);
     }
     expect(result.evidence).toHaveLength(4);
@@ -50,6 +67,54 @@ describe("deterministic demo verdicts", () => {
       evidenceMode: "cached-demo",
       degraded: true,
     });
+  });
+
+  it("does not promote every domain merely because web snippets were available", () => {
+    const result = mockVerdict(
+      "Visa travel assistant",
+      "Students",
+      { degraded: true, hasWebEvidence: true },
+      {
+        idea: "Visa travel assistant",
+        targetUser: "Students",
+        evidenceKind: "claim",
+        evidenceDirection: "untested",
+      },
+    );
+
+    expect(result.assessment).toMatchObject({
+      webEvidenceLevel: 1,
+      profile: {
+        customerProblem: 0,
+        valueBehavior: 0,
+        feasibility: 0,
+        viability: 0,
+        advantage: 0,
+      },
+    });
+    expect(Object.values(result.assessment!.rationales).join(" ")).not.toContain("[W1]");
+  });
+
+  it("never turns an unclassified contradictory packet into a fallback PIVOT or KILL", () => {
+    const result = mockVerdict(
+      "A workflow contradicted by one paid pilot",
+      "operations teams",
+      { degraded: true },
+      {
+        idea: "A workflow contradicted by one paid pilot",
+        targetUser: "operations teams",
+        currentAlternative: "Manual spreadsheets",
+        ventureStage: "explore",
+        evidenceKind: "commitment",
+        evidenceCount: 1,
+        evidenceDirection: "contradicts",
+        evidenceSummary: "One paid pilot rejected the current workflow hypothesis.",
+      },
+    );
+
+    expect(result.verdict).toBe("TEST");
+    expect(result.assessment).toMatchObject({ evidenceCap: 4, passedGates: 0 });
+    expect(Object.values(result.assessment!.rationales).every((reason) => reason.startsWith("[NONE]"))).toBe(true);
   });
 });
 
@@ -83,7 +148,7 @@ describe("deterministic combat grading", () => {
     expect(scoreAfterRound(0, [], 0)).toBe(0);
   });
 
-  it("seeds the survival score from the verdict scorecard, clamped to 30-70", () => {
+  it("keeps the legacy survival-score seed clamped to 30-70", () => {
     const base = {
       pain: 5,
       differentiation: 5,
@@ -100,7 +165,7 @@ describe("deterministic combat grading", () => {
     ).toBe(30);
   });
 
-  it("uses the published weighted rubric and exact verdict boundaries", () => {
+  it("keeps the legacy weighted helpers stable for v1 session restoration", () => {
     const mixed = {
       pain: 8,
       differentiation: 7,

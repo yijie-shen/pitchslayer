@@ -2,42 +2,47 @@
 
 Get grilled by AI investors—before the real ones do.
 
-[Try the live demo](https://pitchslayer.vercel.app) · [Challenge the scoring method](https://pitchslayer.vercel.app/methodology) · [Give feedback](https://github.com/yijie-shen/pitchslayer/issues/new?template=feedback.yml) · [Report a bug](https://github.com/yijie-shen/pitchslayer/issues/new?template=bug.yml)
+[Try the live demo](https://pitchslayer.vercel.app) · [Review the evidence-gated method](https://pitchslayer.vercel.app/methodology) · [Give feedback](https://github.com/yijie-shen/pitchslayer/issues/new?template=feedback.yml) · [Report a bug](https://github.com/yijie-shen/pitchslayer/issues/new?template=bug.yml)
 
-![PitchSlayer verdict and defense experience](public/og.png)
+![PitchSlayer evidence-gated review and defense rehearsal](public/og.png)
 
-PitchSlayer is a bilingual startup-pitch rehearsal room built for the Berkeley Haas UGBA 117 Digital Transformation capstone. Submit a non-confidential idea, receive a contestable BUILD / PIVOT / KILL verdict, then defend the weakest claims across six adversarial rounds.
+PitchSlayer is a bilingual startup-pitch rehearsal room built as a Berkeley Haas UGBA 117 Digital Transformation capstone project. Submit a non-confidential idea plus a structured evidence packet, receive a contestable BUILD / TEST / PIVOT / KILL decision, then defend the weakest claims across six adversarial rounds. It is not an official Berkeley rubric or endorsed evaluation tool.
 
-## Why this score?
+## How the evidence gate works
 
-The score is a **published rehearsal heuristic**, not a company valuation, investment advice, fact certification, or probability of success.
+The venture decision is a **source-linked, evidence-gated assessment**, not a company valuation, investment recommendation, fact certification, or probability of success. PitchSlayer no longer uses the arbitrary `25/25/20/20/10` weighted average.
 
-The initial score uses five dimensions:
+Five domains must stand on their own:
 
-| Dimension | Weight | What it asks |
-| --- | ---: | --- |
-| Pain | 25% | Is the named user's problem severe, frequent, and urgent? |
-| Differentiation | 25% | Is there a concrete advantage over named alternatives? |
-| Feasibility | 20% | Can a small team build and test the promised scope? |
-| Substitution resistance | 20% | Why would users leave a free or incumbent substitute? |
-| Demo potential | 10% | Can the core claim be shown in a visible test loop? |
+| Domain | What it asks |
+| --- | --- |
+| Customer problem & market | Is there first-hand evidence that a named segment repeatedly experiences a material problem? |
+| Value & observed behavior | Does the proposed value change what target users actually do or achieve? |
+| Feasibility & execution | Which technical, operational, legal, distribution, team, and resource risks have been tested? |
+| Business-model viability | What evidence supports the payer, channel, pricing, cost, revenue, or unit economics? |
+| Competitive advantage & risk | Why switch from named alternatives, and what is difficult to copy? |
 
-Evidence anchors are `0–3` unsupported, `4–6` plausible but assumption-led, `7–8` specific and checkable, and `9–10` repeatedly validated. The weighted overall score maps to `BUILD ≥ 7.5`, `PIVOT ≥ 4.5`, otherwise `KILL`. The server derives the verdict from the returned scorecard, and the UI exposes one rationale per dimension.
+Each domain receives an evidence level, not a quality score: `E0 claim`, `E1 secondary`, `E2 first-hand qualitative`, `E3 observed behavior`, or `E4 payment/repeated behavior`. Founder evidence is marked `F1` and remains self-declared; web snippets are `W1–W8` and capped at E1. The server—not the model—caps levels and applies non-compensatory stage gates.
 
-These weights, cutoffs, score clamps, and round weights are product-design assumptions. They have **not** been calibrated against expert labels or real startup outcomes. Read the full [methodology and limitations](https://pitchslayer.vercel.app/methodology).
+- **BUILD**: the evidence direction is explicitly supportive and every gate for the selected Explore/Validate/Commit stage passes. This only authorizes the next bounded experiment.
+- **TEST**: the default when evidence is missing or incomplete.
+- **PIVOT**: a failed gate itself cites E3+ observed counter-evidence that contradicts the current hypothesis.
+- **KILL**: a failed customer, value, or feasibility gate itself cites E4 economic/repeated-behavior counter-evidence. It means stop the current hypothesis, not “the company will die.”
+
+The domain choices are adapted from [IDEO's desirability/feasibility/viability lenses](https://designthinking.ideo.com/introduction), the current [NSF I-Corps customer-discovery framework](https://www.nsf.gov/funding/opportunities/nsf-national-innovation-corps-teams-nsf-national-i-corps-tm/nsf25-549/solicitation), [NSF Seed Fund review criteria](https://seedfund.nsf.gov/solicitation-merit-review/), and [Strategyzer's evidence-strength guidance](https://www.strategyzer.com/library/how-strong-is-your-innovation-evidence). These sources inform the framework; they do not endorse PitchSlayer. The exact stage gates are a published, versioned PitchSlayer policy—not thresholds supplied by those organizations. Read the full [methodology and limitations](https://pitchslayer.vercel.app/methodology).
 
 ## What it does
 
-1. **Instant verdict** — scores the idea, explains each dimension, and shows the evidence source or missing assumption.
-2. **Combat mode** — a VC, Customer, and PM panel grades six defenses using evidence-focused anchors.
-3. **Survival report** — shows the score path, weakest answers, next actions, and downloadable PDF/share card.
+1. **Evidence-gated decision** — reports E0–E4 by domain, the exact stage requirements, source IDs, gaps, robustness, and a precommitted next experiment.
+2. **Combat mode** — a VC, Customer, and PM panel grades six defenses using evidence-focused anchors. The defense score starts at neutral 50 and cannot change the venture decision.
+3. **Survival report** — shows the separate defense-performance path, weakest answers, next actions, and downloadable PDF/share card.
 4. **Explicit provenance** — labels live AI, live/sample search, deterministic demo fallback, and degraded responses.
 
 ## Current AI model
 
-DeepSeek live mode defaults to the stable API model ID `deepseek-v4-flash`. DeepSeek's official changelog identifies it as **V4-Flash-0731**, released 2026-07-31; the Pro model had not received that same update at the time of this repository update. Thinking is explicitly disabled for lower-latency structured JSON responses.
+DeepSeek live mode defaults to `deepseek-v4-flash`. DeepSeek's [official change log](https://api-docs.deepseek.com/updates/) identifies the July 31, 2026 `DeepSeek-V4-Flash-0731` update as the latest API release and keeps `deepseek-v4-flash` as its model ID; the same notice says the Pro API was not upgraded in that release. This project follows that latest published update. Thinking is explicitly disabled to keep the structured JSON path within the product's response-time budget, and deployments can override the model through `DEEPSEEK_MODEL`.
 
-The frozen Hall of Verdicts dataset keeps the model metadata from when each example was generated; an older `deepseek-v4-pro` label there is historical provenance, not the current live default.
+The Hall is a **Legacy weighted-v2 archive**. Its frozen July 2026 cases preserve the retired weighted scorecard, three-way verdicts, and `deepseek-v4-pro` model metadata as historical provenance. They do not use the current evidence-gated rubric or its TEST default.
 
 ## Run locally
 
@@ -77,9 +82,9 @@ Optional integrations:
 ## Reliability and data boundaries
 
 - AI or validation failures fall back to a clearly labeled deterministic demo panel so a classroom demonstration can finish.
-- The deterministic panel uses simple text length, keyword, number, and evidence cues. It is for repeatable demos—not market judgment.
+- The deterministic fallback never upgrades keywords, text length, or founder assertions into customer validation. It stays at E0/E1 and therefore defaults to TEST.
 - Live pitch text and answers are sent to the configured AI provider. Tavily receives derived search queries when live search is enabled. Do not submit confidential information.
-- Product telemetry records anonymous session/event IDs, scores, rounds, provider/model, and response state—never the idea or answer text.
+- Product telemetry records anonymous session/event IDs, defense scores, rounds, provider/model, and response state—never the idea or answer text.
 - Vercel Web Analytics supplies aggregate visit and referrer measurement. GitHub feedback is public; remove sensitive material before posting.
 - The current in-memory rate limiter is a best-effort per-instance shield. A high-traffic launch still needs a shared quota or provider budget cap.
 - Browser-created PDF reports and share cards stay client-side and are not uploaded by PitchSlayer.
@@ -100,7 +105,7 @@ GitHub Actions runs typecheck, lint, unit tests, and a production build for push
 
 GitHub stars, votes, and page views measure exposure—not validated demand. The first public-feedback target is 10 completed rehearsals, 5 specific written reports, and 3 follow-up/retest volunteers. See the ready-to-adapt [launch kit](docs/launch-kit.md) and [contribution guide](CONTRIBUTING.md).
 
-Please challenge a result with checkable counter-evidence: name the dimension, identify what was missed, and explain what score would be fairer. That is more useful than a generic rating.
+Please challenge a result with checkable counter-evidence: name the domain, identify the missing or misclassified evidence, and explain which evidence level or gate result should change. That is more useful than a generic rating.
 
 ## Security and license
 
@@ -110,4 +115,4 @@ No open-source license has been selected. The source is public for review and fe
 
 ## Course-project evidence boundary
 
-The Hall of Verdicts contains hand-selected historical scenarios with manually written context. Company names are omitted from prompts, but recognizable clues, hindsight, and selection bias remain. It is an illustrative product demonstration—not a blind benchmark, accuracy study, or proof that PitchSlayer predicts business outcomes.
+The Hall of Verdicts is explicitly labeled as a **Legacy weighted-v2 archive**. It contains hand-selected historical scenarios with manually written context and frozen outputs from the retired `25/25/20/20/10` scorecard. Company names are omitted from prompts, but recognizable clues, hindsight, and selection bias remain. The archive is not the current evidence-gated rubric, a blind benchmark, an accuracy study, or proof that PitchSlayer predicts business outcomes.

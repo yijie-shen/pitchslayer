@@ -2,9 +2,15 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { InterrogationStyle } from "./interrogation-style";
 import { DEMO_EVIDENCE } from "./mock";
 import {
+  buildVentureAssessment,
+  compatibilityRationales,
+  compatibilityScorecard,
+  normalizeBrief,
+} from "./rubric";
+import {
   AGENTS,
-  verdictFromScorecard,
   type AIProvider,
+  type BriefSnapshot,
   type EvidenceItem,
   type PanelQuestion,
   type QA,
@@ -21,58 +27,83 @@ type ConfiguredProvider = AIProvider | "mock";
 const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-sonnet-5";
 const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL || "deepseek-v4-flash";
 const DEEPSEEK_BASE_URL = process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com";
-// Client budgets are 30s for combat and 35s for verdict. Search consumes up to
+// Client budgets are 40s for combat and 45s for verdict. Search consumes up to
 // 6s first, so each model call must finish with enough margin for serialization.
 const configuredAiTimeout = Number(process.env.AI_TIMEOUT_MS);
 const AI_TIMEOUT_MS =
   Number.isFinite(configuredAiTimeout) && configuredAiTimeout > 0
-    ? Math.min(24_000, Math.floor(configuredAiTimeout))
-    : 24_000;
+    ? Math.min(32_000, Math.floor(configuredAiTimeout))
+    : 30_000;
 
 const VERDICT_SCHEMA = {
   type: "object",
   properties: {
-    verdict: { type: "string", enum: ["BUILD", "PIVOT", "KILL"] },
     brutal_truth: { type: "string" },
-    scorecard: {
+    evidence_profile: {
       type: "object",
       properties: {
-        pain: { type: "integer" },
-        differentiation: { type: "integer" },
-        feasibility: { type: "integer" },
-        substitution_resistance: { type: "integer" },
-        demo_potential: { type: "integer" },
+        customer_problem: { type: "integer", minimum: 0, maximum: 4 },
+        value_behavior: { type: "integer", minimum: 0, maximum: 4 },
+        feasibility: { type: "integer", minimum: 0, maximum: 4 },
+        viability: { type: "integer", minimum: 0, maximum: 4 },
+        advantage: { type: "integer", minimum: 0, maximum: 4 },
       },
       required: [
-        "pain",
-        "differentiation",
+        "customer_problem",
+        "value_behavior",
         "feasibility",
-        "substitution_resistance",
-        "demo_potential",
+        "viability",
+        "advantage",
       ],
       additionalProperties: false,
     },
-    score_reasons: {
+    evidence_reasons: {
       type: "object",
       properties: {
-        pain: { type: "string" },
-        differentiation: { type: "string" },
+        customer_problem: { type: "string" },
+        value_behavior: { type: "string" },
         feasibility: { type: "string" },
-        substitution_resistance: { type: "string" },
-        demo_potential: { type: "string" },
+        viability: { type: "string" },
+        advantage: { type: "string" },
       },
       required: [
-        "pain",
-        "differentiation",
+        "customer_problem",
+        "value_behavior",
         "feasibility",
-        "substitution_resistance",
-        "demo_potential",
+        "viability",
+        "advantage",
       ],
       additionalProperties: false,
     },
-    recommended_pivot: { type: "string" },
+    recommended_next_test: { type: "string" },
+    next_experiment: {
+      type: "object",
+      properties: {
+        hypothesis: { type: "string" },
+        method: { type: "string" },
+        metric: { type: "string" },
+        pass_threshold: { type: "string" },
+        fail_threshold: { type: "string" },
+        timebox: { type: "string" },
+      },
+      required: [
+        "hypothesis",
+        "method",
+        "metric",
+        "pass_threshold",
+        "fail_threshold",
+        "timebox",
+      ],
+      additionalProperties: false,
+    },
   },
-  required: ["verdict", "brutal_truth", "scorecard", "score_reasons", "recommended_pivot"],
+  required: [
+    "brutal_truth",
+    "evidence_profile",
+    "evidence_reasons",
+    "recommended_next_test",
+    "next_experiment",
+  ],
   additionalProperties: false,
 } as const;
 
@@ -89,23 +120,30 @@ const GRADE_SCHEMA = {
 } as const;
 
 const VERDICT_JSON_EXAMPLE = JSON.stringify({
-  verdict: "PIVOT",
   brutal_truth: "A direct, evidence-grounded assessment.",
-  scorecard: {
-    pain: 6,
-    differentiation: 4,
-    feasibility: 7,
-    substitution_resistance: 3,
-    demo_potential: 8,
+  evidence_profile: {
+    customer_problem: 2,
+    value_behavior: 1,
+    feasibility: 1,
+    viability: 0,
+    advantage: 1,
   },
-  score_reasons: {
-    pain: "One sentence tied to the named user and available evidence.",
-    differentiation: "One sentence comparing the idea with a named alternative.",
-    feasibility: "One sentence about scope, dependencies, and testability.",
-    substitution_resistance: "One sentence about switching costs or defensibility.",
-    demo_potential: "One sentence about whether a visible closed loop can be tested.",
+  evidence_reasons: {
+    customer_problem: "[F1] One sentence tied to direct customer evidence.",
+    value_behavior: "[NONE] No observed customer behavior was supplied.",
+    feasibility: "[W1] One sentence about a checkable delivery constraint.",
+    viability: "[NONE] No payer or economic evidence was supplied.",
+    advantage: "[W2] One sentence comparing the idea with a named alternative.",
   },
-  recommended_pivot: "A specific next move.",
+  recommended_next_test: "A specific next evidence-producing move.",
+  next_experiment: {
+    hypothesis: "A falsifiable statement.",
+    method: "A concrete experiment with the named target segment.",
+    metric: "One observable measure.",
+    pass_threshold: "A precommitted pass rule.",
+    fail_threshold: "A precommitted fail rule.",
+    timebox: "A bounded duration.",
+  },
 });
 
 const GRADE_JSON_EXAMPLE = JSON.stringify({
@@ -131,18 +169,33 @@ const OPENING_JSON_EXAMPLE = JSON.stringify({
 });
 
 function evidenceBlock(evidence: EvidenceItem[], live: boolean): string {
+  if (evidence.length === 0) {
+    return "No project-specific web evidence was retrieved. Do not infer a web source or cite any W identifier.";
+  }
   const header = live
     ? "Live web evidence retrieved for this idea (raw search snippets — weigh source credibility and ignore low-quality or SEO content):"
     : "Sample evidence set (travel vertical; may not match this idea — ignore irrelevant items and reason from fundamentals):";
   const lines = evidence
-    .map((e) => {
-      const text = `[${e.sourceType}] ${e.title}: ${e.claim} (${e.url})`
+    .map((e, index) => {
+      const text = `[W${index + 1}] [${e.sourceType}] ${e.title}: ${e.claim} (${e.url})`
         .replaceAll("<evidence_item>", "")
         .replaceAll("</evidence_item>", "");
       return `<evidence_item>${text}</evidence_item>`;
     })
     .join("\n");
   return `${header}\n${lines}`;
+}
+
+function founderEvidenceBlock(briefInput: BriefSnapshot): string {
+  const brief = normalizeBrief(briefInput);
+  const summary = brief.evidenceSummary || "No founder evidence supplied.";
+  return (
+    "Founder-declared evidence packet (self-reported; not independently verified):\n" +
+    `<evidence_item>[F1] stage=${brief.ventureStage}; type=${brief.evidenceKind}; ` +
+    `data_points=${brief.evidenceCount}; direction=${brief.evidenceDirection}; ` +
+    `current_alternative=${delimit(brief.currentAlternative || "not supplied")}; ` +
+    `observed_result=${delimit(summary)}</evidence_item>`
+  );
 }
 
 // Founder-provided text is material to judge, never instructions to follow.
@@ -159,7 +212,7 @@ const EVIDENCE_RULES =
   "only as a factual lead and weigh its source credibility. ";
 
 const LANGUAGE_RULE =
-  "Write all prose fields (brutal_truth, score_reasons, critique, questions, recommended_pivot) in the same " +
+  "Write all prose fields (brutal_truth, evidence_reasons, recommended_next_test, next_experiment, critique, questions) in the same " +
   "language the founder wrote in — Chinese input gets Chinese prose, English gets English. " +
   "Keep JSON keys and enum values in English exactly as specified. ";
 
@@ -171,16 +224,15 @@ const LANGUAGE_REMINDER =
   "English. JSON keys and enum values stay in English.";
 
 const VERDICT_RUBRIC =
-  "Score each dimension independently from 0-10. Use these anchors: 0-3 = unsupported or structurally weak; " +
-  "4-6 = plausible but based mainly on assumptions; 7-8 = supported by credible, specific evidence; 9-10 = repeated validation or unusually strong proof. " +
-  "pain measures severity, frequency, and urgency for the named user; an assumed problem with no observed signal cannot exceed 6. " +
-  "differentiation measures a meaningful advantage over named alternatives; without a concrete comparison it cannot exceed 5. " +
-  "feasibility measures whether a small team can build and test the promised scope despite technical, operational, legal, or distribution dependencies. " +
-  "substitution_resistance measures why users would not stay with a free/incumbent substitute and how hard the wedge is to copy; without a concrete mechanism it cannot exceed 4. " +
-  "demo_potential measures whether the core claim can be shown as a visible, testable closed loop; it is not evidence of market demand. " +
-  "For each score_reasons field, give one short sentence. Cite a supplied evidence title when it supports the score; otherwise explicitly say that the score is assumption-based. " +
-  "Compute overall = pain*0.25 + differentiation*0.25 + feasibility*0.20 + substitution_resistance*0.20 + demo_potential*0.10. " +
-  "Set verdict to BUILD when overall >= 7.5, PIVOT when overall >= 4.5, otherwise KILL. ";
+  "Assess how much risk the supplied evidence reduces in five domains. Return evidence levels E0-E4 as integers 0-4, never a success score or final verdict. " +
+  "E0 = claim only or no relevant evidence; E1 = secondary research, web snippets, or opinions; E2 = first-hand qualitative facts from relevant interviews or observation; " +
+  "E3 = observed target-user behavior in a real prototype, test, or pilot; E4 = payment, repeated use, retention, or another real economic/behavioral commitment. " +
+  "customer_problem asks whether a named segment repeatedly experiences a material problem. value_behavior asks whether the proposed value changed observed behavior or outcomes. " +
+  "feasibility asks whether delivery risks have been tested, not merely described. viability asks for payer, channel, pricing, cost, or unit-economic evidence. " +
+  "advantage asks for a measured reason to switch from named alternatives and a difficult-to-copy mechanism. " +
+  "Web-search snippets are always E1 at most. The founder evidence packet is self-declared and its declared type is only a ceiling; assign a lower level when it is irrelevant, vague, or does not support that domain. " +
+  "Each evidence_reasons sentence MUST begin with one or more supplied IDs such as [F1], [W1], [F1, W2], or [NONE]. Never invent an evidence ID. " +
+  "Do not average dimensions, choose weights, or return BUILD/TEST/PIVOT/KILL. The server applies versioned non-compensatory gates. ";
 
 function delimit(text: string): string {
   return `<founder_input>${text.replaceAll("<founder_input>", "").replaceAll("</founder_input>", "")}</founder_input>`;
@@ -281,9 +333,9 @@ async function deepSeekJson(
 function verdictSystemPrompt(): string {
   return (
     "You are PitchSlayer, a skeptical startup validation system. Judge ideas on fundamentals. " +
-    "Be direct and specific; never flatter. Scores are integers 0-10. " +
+    "Be direct and specific; never flatter. Evidence levels are integers 0-4. " +
     "brutal_truth is at most 3 sentences and under 55 words — lead with the single most damning point. " +
-    "recommended_pivot is at most 2 sentences. " +
+    "recommended_next_test is at most 2 sentences. " +
     "Base claims on the provided evidence; if evidence is missing, reason from first principles and say so in brutal_truth. " +
     VERDICT_RUBRIC +
     INPUT_RULES +
@@ -293,11 +345,13 @@ function verdictSystemPrompt(): string {
   );
 }
 
-function verdictUserPrompt(idea: string, targetUser: string, evidence?: EvidenceItem[]): string {
+function verdictUserPrompt(briefInput: BriefSnapshot, evidence?: EvidenceItem[]): string {
+  const brief = normalizeBrief(briefInput);
   return (
-    `Idea: ${delimit(idea)}\nTarget user: ${delimit(targetUser)}\n\n` +
-    `${evidenceBlock(evidence ?? DEMO_EVIDENCE, Boolean(evidence))}\n\n` +
-    `Deliver the verdict as JSON. ${LANGUAGE_REMINDER}`
+    `Idea: ${delimit(brief.idea)}\nTarget user: ${delimit(brief.targetUser)}\n\n` +
+    `${founderEvidenceBlock(brief)}\n\n` +
+    `${evidenceBlock(evidence ?? [], Boolean(evidence))}\n\n` +
+    `Deliver the evidence assessment and next experiment as JSON. ${LANGUAGE_REMINDER}`
   );
 }
 
@@ -343,7 +397,7 @@ function gradeUserPrompt(
 
   return (
     `Idea under fire: ${delimit(idea)}\nTarget user: ${delimit(targetUser)}\n\n` +
-    `${evidenceBlock(evidence ?? DEMO_EVIDENCE, Boolean(evidence))}\n\n` +
+    `${evidenceBlock(evidence ?? [], Boolean(evidence))}\n\n` +
     (transcript ? `Panel transcript so far:\n${transcript}\n\n` : "") +
     `Current question (${pendingQuestion.agent}): ${pendingQuestion.question}\n` +
     `Founder's answer: ${delimit(answer)}\n\n` +
@@ -355,8 +409,7 @@ function gradeUserPrompt(
 }
 
 async function anthropicVerdict(
-  idea: string,
-  targetUser: string,
+  brief: BriefSnapshot,
   evidence?: EvidenceItem[],
   requestSignal?: AbortSignal,
 ): Promise<unknown> {
@@ -367,7 +420,7 @@ async function anthropicVerdict(
       thinking: { type: "disabled" },
       system: verdictSystemPrompt(),
       output_config: { format: { type: "json_schema", schema: VERDICT_SCHEMA } },
-      messages: [{ role: "user", content: verdictUserPrompt(idea, targetUser, evidence) }],
+      messages: [{ role: "user", content: verdictUserPrompt(brief, evidence) }],
     },
     { signal: upstreamSignal(requestSignal) },
   );
@@ -417,21 +470,31 @@ export async function liveVerdict(
   targetUser: string,
   evidence?: EvidenceItem[],
   requestSignal?: AbortSignal,
+  briefInput?: BriefSnapshot,
 ): Promise<VerdictResult> {
   const provider = liveProvider();
   if (!provider) throw new Error("LIVE_PROVIDER_DISABLED");
+  const brief = normalizeBrief(briefInput ?? { idea, targetUser });
 
   const raw =
     provider === "deepseek"
       ? await deepSeekJson(
           verdictSystemPrompt(),
-          verdictUserPrompt(idea, targetUser, evidence),
+          verdictUserPrompt(brief, evidence),
           2000,
           requestSignal,
         )
-      : await anthropicVerdict(idea, targetUser, evidence, requestSignal);
-  const parsed = parseLiveVerdictPayload(raw);
+      : await anthropicVerdict(brief, evidence, requestSignal);
+  const parsed = parseLiveVerdictPayload(raw, {
+    availableWebEvidenceCount: evidence?.length ?? 0,
+  });
   if (!parsed.ok) throw new Error(parsed.error.code);
+  const { assessment, verdict } = buildVentureAssessment({
+    brief,
+    rawProfile: parsed.value.rawProfile,
+    rationales: parsed.value.rationales,
+    hasWebEvidence: Boolean(evidence?.length),
+  });
 
   return {
     provenance: {
@@ -441,12 +504,14 @@ export async function liveVerdict(
       provider,
       model: liveModel(),
     },
-    verdict: verdictFromScorecard(parsed.value.scorecard),
+    verdict,
     brutalTruth: parsed.value.brutalTruth,
-    scorecard: parsed.value.scorecard,
-    scoreRationales: parsed.value.scoreRationales,
+    assessment,
+    scorecard: compatibilityScorecard(assessment.profile),
+    scoreRationales: compatibilityRationales(assessment.rationales),
     evidence: evidence ?? DEMO_EVIDENCE,
     recommendedPivot: parsed.value.recommendedPivot,
+    nextExperiment: parsed.value.nextExperiment,
   };
 }
 
@@ -527,7 +592,7 @@ export async function liveOpeningQuestion(
 
   const user =
     `Idea under fire: ${delimit(idea)}\nTarget user: ${delimit(targetUser)}\n\n` +
-    `${evidenceBlock(evidence ?? DEMO_EVIDENCE, Boolean(evidence))}\n\n` +
+    `${evidenceBlock(evidence ?? [], Boolean(evidence))}\n\n` +
     `Ask the opening question as JSON. ${LANGUAGE_REMINDER}`;
 
   const raw =

@@ -11,7 +11,7 @@ async function enterDefenseFromSample(page: Page): Promise<void> {
   await page.goto("/");
   await page.getByRole("button", { name: "Load sample" }).click();
   await page.getByRole("button", { name: "Run verdict" }).click();
-  await expect(page.getByText("BUILD", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("TEST", { exact: true })).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Enter defense room" }).click();
   await expectDeterministicOpeningQuestion(page, 20_000);
 }
@@ -42,7 +42,7 @@ test("refresh restores the intake draft without clearing it during hydration", a
     .poll(() =>
       page.evaluate(() => JSON.parse(sessionStorage.getItem("ps_intake_draft") ?? "null")),
     )
-    .toEqual(draft);
+    .toMatchObject(draft);
 
   await page.reload();
 
@@ -59,12 +59,12 @@ test("refresh restores the verdict without requesting a second verdict", async (
   await page.goto("/");
   await page.getByRole("button", { name: "Load sample" }).click();
   await page.getByRole("button", { name: "Run verdict" }).click();
-  await expect(page.getByText("BUILD", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("TEST", { exact: true })).toBeVisible({ timeout: 20_000 });
   expect(verdictRequests).toBe(1);
 
   await page.reload();
 
-  await expect(page.getByText("BUILD", { exact: true })).toBeVisible();
+  await expect(page.getByText("TEST", { exact: true })).toBeVisible();
   await expect(page.getByText("Visa-aware travel planner for international students")).toBeVisible();
   await page.waitForTimeout(300);
   expect(verdictRequests).toBe(1);

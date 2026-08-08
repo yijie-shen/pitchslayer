@@ -6,7 +6,12 @@ import { apiJson, guardApiRequest } from "@/lib/request-guard";
 import { searchEnabled, searchEvidence } from "@/lib/search";
 import { assertSessionSigningConfigured, issueSessionToken } from "@/lib/session-token";
 import { extractSid, logEvent } from "@/lib/telemetry";
-import { startingScoreFromScorecard, type EvidenceItem, type VerdictResult } from "@/lib/types";
+import {
+  defenseEntryScore,
+  SCORE_MODEL,
+  type EvidenceItem,
+  type VerdictResult,
+} from "@/lib/types";
 import { parseVerdictRequest, readJsonBody } from "@/lib/validation";
 
 const RATE_LIMIT_MAX = 10;
@@ -72,7 +77,7 @@ export async function POST(request: Request) {
 
   let result: VerdictResult;
   if (!liveEnabled()) {
-    result = mockVerdict(idea, targetUser);
+    result = mockVerdict(idea, targetUser, { hasWebEvidence: Boolean(evidence) }, parsed.value);
     if (evidence) {
       result = {
         ...result,
@@ -82,10 +87,22 @@ export async function POST(request: Request) {
     }
   } else {
     try {
-      result = await liveVerdict(idea, targetUser, evidence, request.signal);
+      result = await liveVerdict(idea, targetUser, evidence, request.signal, parsed.value);
     } catch {
       console.error("Live verdict failed; serving deterministic fallback.");
-      result = mockVerdict(idea, targetUser, { degraded: true });
+      result = mockVerdict(
+        idea,
+        targetUser,
+        { degraded: true, hasWebEvidence: Boolean(evidence) },
+        parsed.value,
+      );
+      if (evidence) {
+        result = {
+          ...result,
+          evidence,
+          provenance: { ...result.provenance, evidenceMode: "live-search" },
+        };
+      }
     }
   }
 
@@ -96,19 +113,34 @@ export async function POST(request: Request) {
     runId,
     sessionToken: issueSessionToken({
       runId,
-      brief: { idea, targetUser },
+      brief: parsed.value,
       evidence: combatEvidence,
-      currentScore: startingScoreFromScorecard(result.scorecard),
+      currentScore: defenseEntryScore(result),
       history: [],
       style: styleForRun(runId),
       completed: false,
       provenance: result.provenance,
+      rubricVersion: result.assessment?.rubricVersion,
+      scoreModel: result.assessment ? SCORE_MODEL : "weighted-v2",
     }),
   };
   logEvent("verdict_served", {
     sid,
     runId,
     verdict: result.verdict,
+    rubricVersion: result.assessment?.rubricVersion ?? "legacy-weighted-v2",
+    scoreModel: result.assessment ? SCORE_MODEL : "weighted-v2",
+    ...(result.assessment
+      ? {
+          ventureStage: result.assessment.stage,
+          evidenceCap: result.assessment.evidenceCap,
+          founderEvidenceLevel: result.assessment.founderEvidenceLevel,
+          webEvidenceLevel: result.assessment.webEvidenceLevel,
+          passedGates: result.assessment.passedGates,
+          readiness: result.assessment.readiness,
+          robustness: result.assessment.robustness,
+        }
+      : {}),
     provider: result.provenance.provider ?? "mock",
     model: result.provenance.model,
     degraded: result.provenance.degraded,

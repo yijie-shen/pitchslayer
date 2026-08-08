@@ -1,11 +1,11 @@
 # Contributing to PitchSlayer
 
-PitchSlayer is a course project and public product experiment. The most useful contribution is specific evidence: a reproducible bug, a score that missed checkable information, or a completed rehearsal with one concrete improvement.
+PitchSlayer is a course project and public product experiment. The most useful contribution is specific evidence: a reproducible bug, an evidence level or gate that missed checkable information, or a completed rehearsal with one concrete improvement.
 
 ## Give product feedback
 
 1. Try the [live demo](https://pitchslayer.vercel.app).
-2. Read the [scoring methodology](https://pitchslayer.vercel.app/methodology) if you are challenging a score.
+2. Read the [evidence-gated methodology](https://pitchslayer.vercel.app/methodology) if you are challenging a decision.
 3. Open the Product feedback issue form and describe one useful moment, one wrong or unfair moment, and the single change that matters most.
 
 Do not submit confidential pitch details, credentials, personal data, or information you do not have permission to share.

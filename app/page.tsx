@@ -96,9 +96,10 @@ export default function Home() {
 
   const currentStep = session.status === "verdict" ? 1 : 0;
   const sceneScore = session.result
-    ? (Object.values(session.result.scorecard).reduce((total, value) => total + value, 0) /
+    ? (session.result.assessment?.readiness ??
+      (Object.values(session.result.scorecard).reduce((total, value) => total + value, 0) /
         Object.values(session.result.scorecard).length) *
-      10
+        10)
     : undefined;
   const transition = reduceMotion
     ? { duration: 0 }
@@ -199,9 +200,21 @@ export default function Home() {
             <IdeaIntakeForm
               idea={session.idea}
               targetUser={session.targetUser}
+              currentAlternative={session.currentAlternative}
+              ventureStage={session.ventureStage}
+              evidenceKind={session.evidenceKind}
+              evidenceCount={session.evidenceCount}
+              evidenceDirection={session.evidenceDirection}
+              evidenceSummary={session.evidenceSummary}
               error={localizedRuntimeError(locale, session.error, "verdict")}
               onIdeaChange={session.setIdea}
               onTargetUserChange={session.setTargetUser}
+              onCurrentAlternativeChange={session.setCurrentAlternative}
+              onVentureStageChange={session.setVentureStage}
+              onEvidenceKindChange={session.setEvidenceKind}
+              onEvidenceCountChange={session.setEvidenceCount}
+              onEvidenceDirectionChange={session.setEvidenceDirection}
+              onEvidenceSummaryChange={session.setEvidenceSummary}
               onSubmit={() => void session.validate()}
               onLoadSample={session.loadSample}
               onReset={session.reset}
@@ -247,7 +260,7 @@ export default function Home() {
               </div>
               <div className={styles.docketStandard}>
                 <span>{zh ? "判决标准" : "Standard of review"}</span>
-                <strong>Build / Pivot / Kill</strong>
+                <strong>Build / Test / Pivot / Kill</strong>
                 <i aria-hidden="true">{zh ? "案件开启" : "Open case"}</i>
               </div>
             </aside>

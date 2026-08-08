@@ -36,7 +36,7 @@ export const viewport: Viewport = {
 const SITE_URL = "https://pitchslayer.vercel.app";
 const SITE_TITLE = "PitchSlayer | Pitch pressure test";
 const SITE_DESCRIPTION =
-  "Stress-test a startup pitch before facing the panel. Instant BUILD/PIVOT/KILL verdict, then survive a live AI interrogation.";
+  "Stress-test a startup pitch with source-linked E0–E4 evidence gates. Get a BUILD, TEST, PIVOT, or KILL next action for the current hypothesis, then rehearse six AI defense rounds.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -54,7 +54,7 @@ export const metadata: Metadata = {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "PitchSlayer verdict desk with a warm judgment paper and red PIVOT stamp",
+        alt: "PitchSlayer evidence-gated pitch review and AI defense rehearsal",
       },
     ],
   },

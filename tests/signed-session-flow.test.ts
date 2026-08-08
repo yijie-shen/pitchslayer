@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { startingScoreFromScorecard } from "@/lib/types";
+import { createHash, createHmac } from "node:crypto";
+import { defenseEntryScore } from "@/lib/types";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -24,6 +25,65 @@ async function createVerdict(ip: string) {
 }
 
 describe("server-signed defense state", () => {
+  it("treats legacy and default-normalized briefs as the same signed session", async () => {
+    const secret = "test-secret-with-at-least-thirty-two-characters";
+    vi.stubEnv("SESSION_SIGNING_SECRET", secret);
+    const runId = "legacy-default-brief-compatibility";
+    const legacyBrief = {
+      idea: "A signed workflow for founder rehearsal",
+      targetUser: "first-time founders",
+    };
+    const [
+      { normalizeBrief },
+      { styleForRun },
+      { inspectSessionToken, issueSessionToken, verifySessionToken },
+    ] =
+      await Promise.all([
+        import("@/lib/rubric"),
+        import("@/lib/interrogation-style"),
+        import("@/lib/session-token"),
+      ]);
+    const binding = {
+      runId,
+      currentScore: 50,
+      history: [],
+      style: styleForRun(runId),
+      completed: false,
+    };
+    const token = issueSessionToken({ ...binding, brief: legacyBrief });
+
+    expect(
+      verifySessionToken(token, {
+        ...binding,
+        brief: normalizeBrief(legacyBrief),
+      }),
+    ).toBe(true);
+
+    const [currentPayload] = token.split(".");
+    const legacyClaims = JSON.parse(Buffer.from(currentPayload, "base64url").toString("utf8"));
+    legacyClaims.v = 2;
+    delete legacyClaims.rubricVersion;
+    delete legacyClaims.scoreModel;
+    legacyClaims.briefHash = createHash("sha256")
+      .update(JSON.stringify(legacyBrief))
+      .digest("base64url");
+    const legacyPayload = Buffer.from(JSON.stringify(legacyClaims)).toString("base64url");
+    const legacySignature = createHmac("sha256", secret)
+      .update(legacyPayload)
+      .digest("base64url");
+
+    expect(
+      verifySessionToken(`${legacyPayload}.${legacySignature}`, {
+        ...binding,
+        brief: normalizeBrief(legacyBrief),
+      }),
+    ).toBe(true);
+    expect(inspectSessionToken(`${legacyPayload}.${legacySignature}`)).toMatchObject({
+      rubricVersion: "legacy-weighted-v2",
+      scoreModel: "weighted-v2",
+    });
+  });
+
   it("recovers trusted live-search evidence from the token without a client round-trip", async () => {
     vi.stubEnv("AI_PROVIDER", "mock");
     vi.stubEnv("NODE_ENV", "production");
@@ -109,7 +169,7 @@ describe("server-signed defense state", () => {
     vi.stubEnv("EVENTS_WEBHOOK_URL", "");
     vi.stubEnv("SESSION_SIGNING_SECRET", "test-secret-with-at-least-thirty-two-characters");
     const verdict = await createVerdict("203.0.113.220");
-    const startingScore = startingScoreFromScorecard(verdict.scorecard);
+    const startingScore = defenseEntryScore(verdict);
     const { POST } = await import("@/app/api/combat/route");
 
     const openingResponse = await POST(
@@ -246,7 +306,7 @@ describe("server-signed defense state", () => {
       targetUser: "first-time founders",
       history: [],
       runId: verdict.runId,
-      currentScore: startingScoreFromScorecard(verdict.scorecard),
+      currentScore: defenseEntryScore(verdict),
     };
 
     for (const body of [

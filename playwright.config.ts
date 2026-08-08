@@ -8,10 +8,10 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
-  // The courtroom scene uses WebGL. More than two parallel Chromium contexts
-  // can starve input/navigation on local and CI runners without making the
-  // product checks more representative.
-  workers: 2,
+  // The courtroom scene and browser-side PDF/card rasterization are resource
+  // intensive. CI uses one worker so canvas work cannot starve navigation;
+  // local runs keep two workers for faster iteration.
+  workers: process.env.CI ? 1 : 2,
   reporter: process.env.CI ? [["line"], ["html", { open: "never" }]] : "list",
   outputDir: "test-results",
   expect: {

@@ -67,6 +67,8 @@ export async function POST(request: Request) {
     helpful: body.helpful,
     round,
     score,
+    rubricVersion: claims?.rubricVersion,
+    scoreModel: claims?.scoreModel,
     evidenceMode:
       claims?.evidenceMode ??
       (body.evidenceMode === "live-search" ? "live-search" : "cached-demo"),

@@ -50,6 +50,42 @@ const validQA = {
   critique: "Specific evidence and a clear switching trigger.",
 } satisfies QA;
 
+const normalizedClaimBrief = {
+  currentAlternative: "",
+  ventureStage: "explore",
+  evidenceKind: "claim",
+  evidenceCount: 0,
+  evidenceDirection: "untested",
+  evidenceSummary: "",
+} as const;
+
+const validLiveVerdictPayload = {
+  brutal_truth: "  Narrow the wedge.  ",
+  evidence_profile: {
+    customer_problem: 2,
+    value_behavior: 1,
+    feasibility: 1,
+    viability: 0,
+    advantage: 1,
+  },
+  evidence_reasons: {
+    customer_problem: "[F1] The named user has an urgent constraint.",
+    value_behavior: "[NONE] No observed customer behavior was supplied.",
+    feasibility: "[W1] The first workflow is bounded.",
+    viability: "[NONE] No payer evidence was supplied.",
+    advantage: "[W2] A named alternative misses the constraint.",
+  },
+  recommended_next_test: "  Start with visa-risk alerts.  ",
+  next_experiment: {
+    hypothesis: "  F-1 students will choose a visa-risk check.  ",
+    method: "  Run five observed task tests.  ",
+    metric: "  Independent successful completions.  ",
+    pass_threshold: "  At least 3 of 5 complete and return.  ",
+    fail_threshold: "  Fewer than 2 of 5 complete.  ",
+    timebox: "  7 days  ",
+  },
+} as const;
+
 function expectFailure<T>(
   result: ValidationResult<T>,
   code: string,
@@ -104,14 +140,18 @@ describe("verdict request validation", () => {
 
     expect(result).toEqual({
       ok: true,
-      value: { idea: "Visa-Aware Planner", targetUser: "F-1 Students" },
+      value: {
+        idea: "Visa-Aware Planner",
+        targetUser: "F-1 Students",
+        ...normalizedClaimBrief,
+      },
     });
   });
 
   it("allows an omitted optional target user but rejects null and non-string values", () => {
     expect(parseVerdictRequest({ idea: "A focused idea" })).toEqual({
       ok: true,
-      value: { idea: "A focused idea", targetUser: "" },
+      value: { idea: "A focused idea", targetUser: "", ...normalizedClaimBrief },
     });
 
     expectFailure(
@@ -144,6 +184,54 @@ describe("verdict request validation", () => {
     );
     expect(oversized.error.field).toBe("idea");
   });
+
+  it("normalizes declared evidence and enforces its minimum provenance", () => {
+    expect(
+      parseVerdictRequest({
+        idea: "  Visa-aware planner  ",
+        targetUser: "  F-1 students  ",
+        currentAlternative: "  Advisor spreadsheets  ",
+        ventureStage: "validate",
+        evidenceKind: "interview",
+        evidenceCount: 12,
+        evidenceDirection: "mixed",
+        evidenceSummary: "  Seven repeated the same booking failure.  ",
+      }),
+    ).toEqual({
+      ok: true,
+      value: {
+        idea: "Visa-aware planner",
+        targetUser: "F-1 students",
+        currentAlternative: "Advisor spreadsheets",
+        ventureStage: "validate",
+        evidenceKind: "interview",
+        evidenceCount: 12,
+        evidenceDirection: "mixed",
+        evidenceSummary: "Seven repeated the same booking failure.",
+      },
+    });
+
+    expectFailure(
+      parseVerdictRequest({
+        idea: "Visa-aware planner",
+        evidenceKind: "claim",
+        evidenceDirection: "supports",
+      }),
+      "INVALID_REQUEST",
+      400,
+    );
+    expectFailure(
+      parseVerdictRequest({
+        idea: "Visa-aware planner",
+        evidenceKind: "interview",
+        evidenceCount: 0,
+        evidenceDirection: "supports",
+        evidenceSummary: "One person agreed.",
+      }),
+      "INVALID_REQUEST",
+      400,
+    );
+  });
 });
 
 describe("combat request validation", () => {
@@ -159,6 +247,7 @@ describe("combat request validation", () => {
       value: {
         idea: "Visa-aware travel planner",
         targetUser: "F-1 students",
+        ...normalizedClaimBrief,
         history: [],
       },
     });
@@ -179,6 +268,7 @@ describe("combat request validation", () => {
       value: {
         idea: "Visa-aware travel planner",
         targetUser: "F-1 students",
+        ...normalizedClaimBrief,
         history: [],
         runId,
         currentScore: 82,
@@ -393,33 +483,33 @@ describe("response validation", () => {
   });
 
   it("normalizes Anthropic snake_case verdict and grade payloads", () => {
-    const verdict = parseLiveVerdictPayload({
-      verdict: "PIVOT",
-      brutal_truth: "  Narrow the wedge.  ",
-      recommended_pivot: "  Start with visa-risk alerts.  ",
-      scorecard: {
-        pain: 8,
-        differentiation: 7,
-        feasibility: 6,
-        substitution_resistance: 5,
-        demo_potential: 9,
-      },
-      score_reasons: {
-        pain: "The named user has an urgent constraint.",
-        differentiation: "A named alternative misses the constraint.",
-        feasibility: "The first workflow is bounded.",
-        substitution_resistance: "The constraint creates a switching reason.",
-        demo_potential: "The constraint check is visibly testable.",
-      },
-    });
-    expect(verdict).toMatchObject({
+    const verdict = parseLiveVerdictPayload(validLiveVerdictPayload);
+    expect(verdict).toEqual({
       ok: true,
       value: {
-        verdict: "PIVOT",
         brutalTruth: "Narrow the wedge.",
+        rawProfile: {
+          customerProblem: 2,
+          valueBehavior: 1,
+          feasibility: 1,
+          viability: 0,
+          advantage: 1,
+        },
+        rationales: {
+          customerProblem: "[F1] The named user has an urgent constraint.",
+          valueBehavior: "[NONE] No observed customer behavior was supplied.",
+          feasibility: "[W1] The first workflow is bounded.",
+          viability: "[NONE] No payer evidence was supplied.",
+          advantage: "[W2] A named alternative misses the constraint.",
+        },
         recommendedPivot: "Start with visa-risk alerts.",
-        scoreRationales: {
-          pain: "The named user has an urgent constraint.",
+        nextExperiment: {
+          hypothesis: "F-1 students will choose a visa-risk check.",
+          method: "Run five observed task tests.",
+          metric: "Independent successful completions.",
+          passThreshold: "At least 3 of 5 complete and return.",
+          failThreshold: "Fewer than 2 of 5 complete.",
+          timebox: "7 days",
         },
       },
     });
@@ -444,15 +534,30 @@ describe("response validation", () => {
   it("rejects malformed live model payloads", () => {
     expectFailure(
       parseLiveVerdictPayload({
-        verdict: "BUILD",
-        brutal_truth: "Evidence exists.",
-        recommended_pivot: "Proceed narrowly.",
-        scorecard: {
-          pain: 11,
-          differentiation: 7,
-          feasibility: 7,
-          substitution_resistance: 7,
-          demo_potential: 7,
+        ...validLiveVerdictPayload,
+        evidence_profile: {
+          ...validLiveVerdictPayload.evidence_profile,
+          customer_problem: 5,
+        },
+      }),
+      "INVALID_RESPONSE",
+      502,
+    );
+
+    expectFailure(
+      parseLiveVerdictPayload(validLiveVerdictPayload, {
+        availableWebEvidenceCount: 1,
+      }),
+      "INVALID_RESPONSE",
+      502,
+    );
+
+    expectFailure(
+      parseLiveVerdictPayload({
+        ...validLiveVerdictPayload,
+        evidence_reasons: {
+          ...validLiveVerdictPayload.evidence_reasons,
+          customer_problem: "[NONE, F1] Conflicting source declaration.",
         },
       }),
       "INVALID_RESPONSE",

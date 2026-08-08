@@ -45,13 +45,15 @@ export function EvidencePanel({ evidence, provenance, locale = "en" }: EvidenceP
         <span>{zh ? "证据来源" : "Evidence provenance"}</span>
         <strong>{sourceMode}</strong>
       </div>
-      {cached ? (
-        <p className={styles.evidenceDisclaimer}>
-          {zh
-            ? "当前为旅行领域示例证据。部署配置搜索服务后，会改用针对本次想法的实时网页证据。"
-            : "Curated sample sources from the travel vertical. Live per-idea web search replaces this set when a search key is configured for the deployment."}
-        </p>
-      ) : null}
+      <p className={styles.evidenceDisclaimer}>
+        {cached
+          ? zh
+            ? "当前为旅行领域示例，只用于展示来源界面，不计入本项目的证据等级。部署配置搜索服务后，会改用针对本次想法的网页摘要。"
+            : "Travel-vertical samples for interface demonstration only; they do not raise this project's evidence level. Per-idea snippets replace them when search is configured."
+          : zh
+            ? "这些是尚未逐条独立核验的实时网页摘要，仅作为线索，任何审查域最高只能提升到 E1。"
+            : "These live web snippets are leads, not independently verified facts. They can raise any domain to E1 at most."}
+      </p>
       <ol className={styles.evidenceList}>
         {evidence.map((item, index) => {
           const Icon = SOURCE_ICON[item.sourceType];

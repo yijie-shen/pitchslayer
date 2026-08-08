@@ -3,6 +3,7 @@ import { styleForRun } from "@/lib/interrogation-style";
 import { DEMO_PROVENANCE } from "@/lib/mock";
 import { checkActorRateLimit, clientKey, rateLimitError } from "@/lib/rate-limit";
 import { extractSid } from "@/lib/telemetry";
+import { normalizeBrief } from "@/lib/rubric";
 import { apiJson, guardApiRequest } from "@/lib/request-guard";
 import { inspectSessionToken, verifySessionToken } from "@/lib/session-token";
 import {
@@ -52,8 +53,9 @@ export async function POST(request: Request) {
   const suppliedEvidence = parseOptionalEvidence(
     isRecord(json.value) ? json.value.evidence : undefined,
   );
-  const { idea, targetUser, runId, currentScore, history, pendingQuestion, sessionToken, completed } =
+  const { runId, currentScore, history, pendingQuestion, sessionToken, completed } =
     parsed.value;
+  const brief = normalizeBrief(parsed.value);
   const signedSessionRequired = process.env.NODE_ENV === "production" || liveEnabled();
   if (!sessionToken && !signedSessionRequired) {
     return apiJson({ valid: true as const, provenance: DEMO_PROVENANCE });
@@ -64,7 +66,7 @@ export async function POST(request: Request) {
     !runId ||
     !verifySessionToken(sessionToken, {
       runId,
-      brief: { idea, targetUser },
+      brief,
       evidence,
       currentScore,
       history,

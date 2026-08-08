@@ -1,11 +1,17 @@
 import {
   AGENTS,
   MAX_ROUNDS,
+  RUBRIC_VERSION,
   type ApiError,
   type BriefSnapshot,
   type CombatRequest,
   type CombatResponse,
   type EvidenceItem,
+  type EvidenceDirection,
+  type EvidenceDomain,
+  type EvidenceLevel,
+  type FounderEvidenceKind,
+  type NextExperiment,
   type PanelQuestion,
   type Provenance,
   type QA,
@@ -14,14 +20,29 @@ import {
   type SessionContextV1,
   type SessionVerificationRequest,
   type SessionVerificationResponse,
+  type VentureAssessment,
+  type VentureEvidenceProfile,
+  type VentureEvidenceRationales,
+  type VentureStage,
   type VerdictRequest,
   type VerdictResult,
 } from "./types";
+import {
+  capEvidenceProfileByReferences,
+  compatibilityScorecard,
+  decisionFor,
+  EVIDENCE_DOMAINS,
+  evidenceCapsByDomain,
+  robustnessFor,
+  STAGE_REQUIREMENTS,
+} from "./rubric";
 
 export const INPUT_LIMITS = {
   requestBytes: 64 * 1024,
   idea: 600,
   targetUser: 240,
+  currentAlternative: 240,
+  evidenceSummary: 800,
   answer: 2400,
   question: 1200,
   critique: 2000,
@@ -100,7 +121,88 @@ function parseBrief(value: unknown): ValidationResult<BriefSnapshot> {
   );
   if (!targetUser.ok) return targetUser;
 
-  return success({ idea: idea.value, targetUser: targetUser.value });
+  const currentAlternative = parseText(
+    value.currentAlternative === undefined ? "" : value.currentAlternative,
+    "currentAlternative",
+    INPUT_LIMITS.currentAlternative,
+  );
+  if (!currentAlternative.ok) return currentAlternative;
+
+  const ventureStage: VentureStage = value.ventureStage === undefined ? "explore" : value.ventureStage as VentureStage;
+  if (ventureStage !== "explore" && ventureStage !== "validate" && ventureStage !== "commit") {
+    return failure("INVALID_REQUEST", "ventureStage is invalid.", { field: "ventureStage" });
+  }
+
+  const evidenceKind: FounderEvidenceKind =
+    value.evidenceKind === undefined ? "claim" : value.evidenceKind as FounderEvidenceKind;
+  if (
+    evidenceKind !== "claim" &&
+    evidenceKind !== "secondary" &&
+    evidenceKind !== "interview" &&
+    evidenceKind !== "behavior" &&
+    evidenceKind !== "commitment"
+  ) {
+    return failure("INVALID_REQUEST", "evidenceKind is invalid.", { field: "evidenceKind" });
+  }
+
+  const evidenceDirection: EvidenceDirection =
+    value.evidenceDirection === undefined
+      ? "untested"
+      : value.evidenceDirection as EvidenceDirection;
+  if (
+    evidenceDirection !== "untested" &&
+    evidenceDirection !== "supports" &&
+    evidenceDirection !== "mixed" &&
+    evidenceDirection !== "contradicts"
+  ) {
+    return failure("INVALID_REQUEST", "evidenceDirection is invalid.", {
+      field: "evidenceDirection",
+    });
+  }
+
+  const evidenceCountValue = value.evidenceCount === undefined ? 0 : value.evidenceCount;
+  if (
+    !Number.isInteger(evidenceCountValue) ||
+    (evidenceCountValue as number) < 0 ||
+    (evidenceCountValue as number) > 10_000
+  ) {
+    return failure("INVALID_REQUEST", "evidenceCount must be an integer from 0 to 10000.", {
+      field: "evidenceCount",
+    });
+  }
+  const evidenceSummary = parseText(
+    value.evidenceSummary === undefined ? "" : value.evidenceSummary,
+    "evidenceSummary",
+    INPUT_LIMITS.evidenceSummary,
+  );
+  if (!evidenceSummary.ok) return evidenceSummary;
+
+  if (evidenceKind === "claim") {
+    if (evidenceDirection !== "untested") {
+      return failure(
+        "INVALID_REQUEST",
+        "An untested claim cannot declare a supportive or contradictory result.",
+        { field: "evidenceDirection" },
+      );
+    }
+  } else if ((evidenceCountValue as number) < 1 || !evidenceSummary.value) {
+    return failure(
+      "INVALID_REQUEST",
+      "Evidence beyond a claim requires a data-point count and a short observed-result summary.",
+      { field: (evidenceCountValue as number) < 1 ? "evidenceCount" : "evidenceSummary" },
+    );
+  }
+
+  return success({
+    idea: idea.value,
+    targetUser: targetUser.value,
+    currentAlternative: currentAlternative.value,
+    ventureStage,
+    evidenceKind,
+    evidenceCount: evidenceCountValue as number,
+    evidenceDirection,
+    evidenceSummary: evidenceSummary.value,
+  });
 }
 
 export async function readJsonBody(request: Request): Promise<ValidationResult<unknown>> {
@@ -467,6 +569,228 @@ function parseScoreRationales(value: unknown): ValidationResult<ScoreRationales>
   return success(parsed as ScoreRationales);
 }
 
+function parseEvidenceLevel(value: unknown, field: string): ValidationResult<EvidenceLevel> {
+  if (!Number.isInteger(value) || (value as number) < 0 || (value as number) > 4) {
+    return failure("INVALID_RESPONSE", `${field} must be an integer from E0 to E4.`, {
+      status: 502,
+      field,
+    });
+  }
+  return success(value as EvidenceLevel);
+}
+
+function parseVentureEvidenceProfile(value: unknown): ValidationResult<VentureEvidenceProfile> {
+  if (!isRecord(value)) {
+    return failure("INVALID_RESPONSE", "Venture evidence profile is invalid.", { status: 502 });
+  }
+  const profile: Partial<VentureEvidenceProfile> = {};
+  for (const domain of EVIDENCE_DOMAINS) {
+    const level = parseEvidenceLevel(value[domain], `assessment.profile.${domain}`);
+    if (!level.ok) return level;
+    profile[domain] = level.value;
+  }
+  return success(profile as VentureEvidenceProfile);
+}
+
+function parseVentureRationales(value: unknown): ValidationResult<VentureEvidenceRationales> {
+  if (!isRecord(value)) {
+    return failure("INVALID_RESPONSE", "Venture evidence rationales are invalid.", {
+      status: 502,
+    });
+  }
+  const rationales: Partial<VentureEvidenceRationales> = {};
+  for (const domain of EVIDENCE_DOMAINS) {
+    const rationale = parseText(
+      value[domain],
+      `assessment.rationales.${domain}`,
+      INPUT_LIMITS.scoreRationale,
+      { required: true },
+    );
+    if (!rationale.ok) {
+      return failure("INVALID_RESPONSE", rationale.error.message, { status: 502, field: domain });
+    }
+    rationales[domain] = rationale.value;
+  }
+  return success(rationales as VentureEvidenceRationales);
+}
+
+function parseVentureAssessment(value: unknown): ValidationResult<VentureAssessment> {
+  if (!isRecord(value)) {
+    return failure("INVALID_RESPONSE", "Venture assessment is invalid.", { status: 502 });
+  }
+  const rubricVersion = parseText(value.rubricVersion, "assessment.rubricVersion", 120, {
+    required: true,
+  });
+  if (!rubricVersion.ok) {
+    return failure("INVALID_RESPONSE", "Assessment rubric version is invalid.", { status: 502 });
+  }
+  if (rubricVersion.value !== RUBRIC_VERSION) {
+    return failure("INVALID_RESPONSE", "Assessment rubric version is unsupported.", { status: 502 });
+  }
+  const stage = value.stage as VentureStage;
+  if (stage !== "explore" && stage !== "validate" && stage !== "commit") {
+    return failure("INVALID_RESPONSE", "Assessment stage is invalid.", { status: 502 });
+  }
+  const founderEvidenceLevel = parseEvidenceLevel(
+    value.founderEvidenceLevel,
+    "assessment.founderEvidenceLevel",
+  );
+  const evidenceCap = parseEvidenceLevel(value.evidenceCap, "assessment.evidenceCap");
+  if (!founderEvidenceLevel.ok || !evidenceCap.ok) {
+    return failure("INVALID_RESPONSE", "Assessment evidence level is invalid.", { status: 502 });
+  }
+  if (value.webEvidenceLevel !== 0 && value.webEvidenceLevel !== 1) {
+    return failure("INVALID_RESPONSE", "Assessment web evidence level is invalid.", {
+      status: 502,
+    });
+  }
+  const webEvidenceLevel = value.webEvidenceLevel as 0 | 1;
+  const direction = value.evidenceDirection as EvidenceDirection;
+  if (
+    direction !== "untested" &&
+    direction !== "supports" &&
+    direction !== "mixed" &&
+    direction !== "contradicts"
+  ) {
+    return failure("INVALID_RESPONSE", "Assessment evidence direction is invalid.", {
+      status: 502,
+    });
+  }
+  if (
+    !Number.isInteger(value.evidenceCount) ||
+    (value.evidenceCount as number) < 0 ||
+    (value.evidenceCount as number) > 10_000
+  ) {
+    return failure("INVALID_RESPONSE", "Assessment evidence count is invalid.", { status: 502 });
+  }
+  const profile = parseVentureEvidenceProfile(value.profile);
+  if (!profile.ok) return profile;
+  const rationales = parseVentureRationales(value.rationales);
+  if (!rationales.ok) return rationales;
+  const expectedEvidenceCap = Math.max(
+    founderEvidenceLevel.value,
+    webEvidenceLevel,
+  ) as EvidenceLevel;
+  if (evidenceCap.value !== expectedEvidenceCap) {
+    return failure("INVALID_RESPONSE", "Assessment evidence ceiling is inconsistent.", {
+      status: 502,
+    });
+  }
+  const referenceCappedProfile = capEvidenceProfileByReferences({
+    profile: profile.value,
+    rationales: rationales.value,
+    founderEvidenceLevel: founderEvidenceLevel.value,
+    webEvidenceLevel,
+  });
+  const domainEvidenceCaps = evidenceCapsByDomain({
+    rationales: rationales.value,
+    founderEvidenceLevel: founderEvidenceLevel.value,
+    webEvidenceLevel,
+  });
+  if (
+    EVIDENCE_DOMAINS.some(
+      (domain) => referenceCappedProfile[domain] !== profile.value[domain],
+    )
+  ) {
+    return failure(
+      "INVALID_RESPONSE",
+      "Assessment profile exceeds the evidence cited for a domain.",
+      { status: 502 },
+    );
+  }
+  if (!Array.isArray(value.gateResults) || value.gateResults.length !== EVIDENCE_DOMAINS.length) {
+    return failure("INVALID_RESPONSE", "Assessment gates are invalid.", { status: 502 });
+  }
+  const rawGateResults = value.gateResults as unknown[];
+  const requirements = STAGE_REQUIREMENTS[stage];
+  const gateResults = EVIDENCE_DOMAINS.map((domain, index) => {
+    const gate = rawGateResults[index];
+    if (!isRecord(gate) || gate.domain !== domain) return null;
+    const requiredLevel = parseEvidenceLevel(gate.requiredLevel, `gateResults.${domain}.requiredLevel`);
+    const observedLevel = parseEvidenceLevel(gate.observedLevel, `gateResults.${domain}.observedLevel`);
+    if (!requiredLevel.ok || !observedLevel.ok || typeof gate.passed !== "boolean") return null;
+    if (
+      requiredLevel.value !== requirements[domain] ||
+      observedLevel.value !== profile.value[domain] ||
+      gate.passed !== (observedLevel.value >= requiredLevel.value)
+    ) {
+      return null;
+    }
+    return {
+      domain,
+      requiredLevel: requiredLevel.value,
+      observedLevel: observedLevel.value,
+      passed: gate.passed,
+    };
+  });
+  if (gateResults.some((gate) => gate === null)) {
+    return failure("INVALID_RESPONSE", "Assessment gate values are inconsistent.", { status: 502 });
+  }
+  const passedGates = (gateResults as VentureAssessment["gateResults"]).filter(
+    (gate) => gate.passed,
+  ).length;
+  const readiness = Math.round((passedGates / EVIDENCE_DOMAINS.length) * 100);
+  if (
+    value.passedGates !== passedGates ||
+    value.totalGates !== EVIDENCE_DOMAINS.length ||
+    value.readiness !== readiness ||
+    (value.robustness !== "stable" && value.robustness !== "sensitive")
+  ) {
+    return failure("INVALID_RESPONSE", "Assessment summary is inconsistent.", { status: 502 });
+  }
+  const derivedDecision = decisionFor(
+    profile.value,
+    stage,
+    direction,
+    domainEvidenceCaps,
+  );
+  if (
+    value.robustness !==
+    robustnessFor(derivedDecision, profile.value, stage, direction, domainEvidenceCaps)
+  ) {
+    return failure("INVALID_RESPONSE", "Assessment robustness is inconsistent.", { status: 502 });
+  }
+  return success({
+    rubricVersion: rubricVersion.value,
+    stage,
+    founderEvidenceLevel: founderEvidenceLevel.value,
+    webEvidenceLevel,
+    evidenceCap: evidenceCap.value,
+    evidenceDirection: direction,
+    evidenceCount: value.evidenceCount as number,
+    profile: profile.value,
+    rationales: rationales.value,
+    gateResults: gateResults as VentureAssessment["gateResults"],
+    passedGates,
+    totalGates: EVIDENCE_DOMAINS.length,
+    readiness,
+    robustness: value.robustness,
+  });
+}
+
+function parseNextExperiment(value: unknown): ValidationResult<NextExperiment> {
+  if (!isRecord(value)) {
+    return failure("INVALID_RESPONSE", "Next experiment is invalid.", { status: 502 });
+  }
+  const fields = [
+    "hypothesis",
+    "method",
+    "metric",
+    "passThreshold",
+    "failThreshold",
+    "timebox",
+  ] as const;
+  const parsed: Partial<NextExperiment> = {};
+  for (const field of fields) {
+    const item = parseText(value[field], `nextExperiment.${field}`, 480, { required: true });
+    if (!item.ok) {
+      return failure("INVALID_RESPONSE", item.error.message, { status: 502, field });
+    }
+    parsed[field] = item.value;
+  }
+  return success(parsed as NextExperiment);
+}
+
 function parseEvidence(value: unknown): ValidationResult<EvidenceItem[]> {
   if (!Array.isArray(value) || value.length > 8) {
     return failure("INVALID_RESPONSE", "Response evidence is invalid.", { status: 502 });
@@ -517,7 +841,12 @@ export function parseVerdictResult(value: unknown): ValidationResult<VerdictResu
   if (!isRecord(value)) {
     return failure("INVALID_RESPONSE", "Verdict response must be an object.", { status: 502 });
   }
-  if (value.verdict !== "BUILD" && value.verdict !== "PIVOT" && value.verdict !== "KILL") {
+  if (
+    value.verdict !== "BUILD" &&
+    value.verdict !== "TEST" &&
+    value.verdict !== "PIVOT" &&
+    value.verdict !== "KILL"
+  ) {
     return failure("INVALID_RESPONSE", "Verdict response has an invalid verdict.", { status: 502 });
   }
   const provenance = parseProvenance(value.provenance);
@@ -532,6 +861,37 @@ export function parseVerdictResult(value: unknown): ValidationResult<VerdictResu
   }
   const scorecard = parseScorecard(value.scorecard);
   if (!scorecard.ok) return scorecard;
+  const assessment =
+    value.assessment === undefined ? undefined : parseVentureAssessment(value.assessment);
+  if (assessment && !assessment.ok) return assessment;
+  if (assessment?.ok) {
+    const domainEvidenceCaps = evidenceCapsByDomain({
+      rationales: assessment.value.rationales,
+      founderEvidenceLevel: assessment.value.founderEvidenceLevel,
+      webEvidenceLevel: assessment.value.webEvidenceLevel,
+    });
+    const derivedVerdict = decisionFor(
+      assessment.value.profile,
+      assessment.value.stage,
+      assessment.value.evidenceDirection,
+      domainEvidenceCaps,
+    );
+    if (value.verdict !== derivedVerdict) {
+      return failure("INVALID_RESPONSE", "Verdict conflicts with the evidence gates.", {
+        status: 502,
+      });
+    }
+    const projectedScorecard = compatibilityScorecard(assessment.value.profile);
+    if (
+      (Object.keys(projectedScorecard) as Array<keyof Scorecard>).some(
+        (field) => projectedScorecard[field] !== scorecard.value[field],
+      )
+    ) {
+      return failure("INVALID_RESPONSE", "Compatibility scorecard is inconsistent.", {
+        status: 502,
+      });
+    }
+  }
   const scoreRationales =
     value.scoreRationales === undefined
       ? undefined
@@ -551,16 +911,21 @@ export function parseVerdictResult(value: unknown): ValidationResult<VerdictResu
   if (sessionToken && !sessionToken.ok) {
     return failure("INVALID_RESPONSE", "Verdict session token is invalid.", { status: 502 });
   }
+  const nextExperiment =
+    value.nextExperiment === undefined ? undefined : parseNextExperiment(value.nextExperiment);
+  if (nextExperiment && !nextExperiment.ok) return nextExperiment;
   return success({
     ...(runId?.ok ? { runId: runId.value } : {}),
     ...(sessionToken?.ok ? { sessionToken: sessionToken.value } : {}),
     provenance: provenance.value,
     verdict: value.verdict,
     brutalTruth: brutalTruth.value,
+    ...(assessment?.ok ? { assessment: assessment.value } : {}),
     recommendedPivot: recommendedPivot.value,
     scorecard: scorecard.value,
     ...(scoreRationales?.ok ? { scoreRationales: scoreRationales.value } : {}),
     evidence: evidence.value,
+    ...(nextExperiment?.ok ? { nextExperiment: nextExperiment.value } : {}),
   });
 }
 
@@ -617,53 +982,99 @@ export function parseSessionContextV1(value: unknown): ValidationResult<SessionC
   return success({ version: 1, brief: brief.value, verdict: verdict.value, provenance: provenance.value });
 }
 
-export function parseLiveVerdictPayload(value: unknown): ValidationResult<{
-  verdict: VerdictResult["verdict"];
+export function parseLiveVerdictPayload(
+  value: unknown,
+  options: { availableWebEvidenceCount?: number } = {},
+): ValidationResult<{
   brutalTruth: string;
-  scorecard: Scorecard;
-  scoreRationales: ScoreRationales;
+  rawProfile: VentureEvidenceProfile;
+  rationales: VentureEvidenceRationales;
   recommendedPivot: string;
+  nextExperiment: NextExperiment;
 }> {
   if (!isRecord(value)) {
     return failure("INVALID_RESPONSE", "Live verdict payload is invalid.", { status: 502 });
   }
-  const normalized = {
-    verdict: value.verdict,
-    brutalTruth: value.brutal_truth,
-    scorecard: isRecord(value.scorecard)
-      ? {
-          pain: value.scorecard.pain,
-          differentiation: value.scorecard.differentiation,
-          feasibility: value.scorecard.feasibility,
-          substitutionResistance: value.scorecard.substitution_resistance,
-          demoPotential: value.scorecard.demo_potential,
-        }
-      : null,
-    scoreRationales: isRecord(value.score_reasons)
-      ? {
-          pain: value.score_reasons.pain,
-          differentiation: value.score_reasons.differentiation,
-          feasibility: value.score_reasons.feasibility,
-          substitutionResistance: value.score_reasons.substitution_resistance,
-          demoPotential: value.score_reasons.demo_potential,
-        }
-      : null,
-    evidence: [],
-    recommendedPivot: value.recommended_pivot,
-    provenance: { generationMode: "live", evidenceMode: "cached-demo", degraded: false },
-  };
-  const parsed = parseVerdictResult(normalized);
-  if (!parsed.ok || !parsed.value.scoreRationales) {
-    return failure("INVALID_RESPONSE", "Live verdict score rationales are invalid.", {
-      status: 502,
-    });
+  const brutalTruth = parseText(value.brutal_truth, "brutal_truth", 1600, { required: true });
+  if (!brutalTruth.ok) {
+    return failure("INVALID_RESPONSE", brutalTruth.error.message, { status: 502 });
   }
+  const recommendedPivot = parseText(value.recommended_next_test, "recommended_next_test", 1600, {
+    required: true,
+  });
+  if (!recommendedPivot.ok) {
+    return failure("INVALID_RESPONSE", recommendedPivot.error.message, { status: 502 });
+  }
+  if (!isRecord(value.evidence_profile) || !isRecord(value.evidence_reasons)) {
+    return failure("INVALID_RESPONSE", "Live venture evidence profile is invalid.", { status: 502 });
+  }
+  const rawProfile: Partial<VentureEvidenceProfile> = {};
+  const rationales: Partial<VentureEvidenceRationales> = {};
+  const rawKeys: Record<EvidenceDomain, string> = {
+    customerProblem: "customer_problem",
+    valueBehavior: "value_behavior",
+    feasibility: "feasibility",
+    viability: "viability",
+    advantage: "advantage",
+  };
+  const referencePrefix = /^\[((?:F1|W[1-8]|NONE)(?:\s*,\s*(?:F1|W[1-8]|NONE))*)\]/;
+  const availableWebEvidenceCount = Math.max(
+    0,
+    Math.min(8, options.availableWebEvidenceCount ?? 8),
+  );
+  for (const domain of EVIDENCE_DOMAINS) {
+    const rawKey = rawKeys[domain];
+    const level = parseEvidenceLevel(value.evidence_profile[rawKey], `evidence_profile.${rawKey}`);
+    if (!level.ok) return level;
+    const rationale = parseText(
+      value.evidence_reasons[rawKey],
+      `evidence_reasons.${rawKey}`,
+      INPUT_LIMITS.scoreRationale,
+      { required: true },
+    );
+    const references = rationale.ok ? rationale.value.match(referencePrefix)?.[1] : undefined;
+    if (!rationale.ok || !references) {
+      return failure(
+        "INVALID_RESPONSE",
+        `${rawKey} rationale must begin with a valid evidence reference such as [F1], [W1], or [NONE].`,
+        { status: 502, field: rawKey },
+      );
+    }
+    const citedIds = references.split(",").map((reference) => reference.trim());
+    if (
+      (citedIds.includes("NONE") && citedIds.length > 1) ||
+      citedIds.some((id) => {
+        const webIndex = /^W([1-8])$/.exec(id)?.[1];
+        return webIndex !== undefined && Number(webIndex) > availableWebEvidenceCount;
+      })
+    ) {
+      return failure(
+        "INVALID_RESPONSE",
+        `${rawKey} rationale cites an unavailable or contradictory evidence reference.`,
+        { status: 502, field: rawKey },
+      );
+    }
+    rawProfile[domain] = level.value;
+    rationales[domain] = rationale.value;
+  }
+  const next = isRecord(value.next_experiment)
+    ? {
+        hypothesis: value.next_experiment.hypothesis,
+        method: value.next_experiment.method,
+        metric: value.next_experiment.metric,
+        passThreshold: value.next_experiment.pass_threshold,
+        failThreshold: value.next_experiment.fail_threshold,
+        timebox: value.next_experiment.timebox,
+      }
+    : null;
+  const nextExperiment = parseNextExperiment(next);
+  if (!nextExperiment.ok) return nextExperiment;
   return success({
-    verdict: parsed.value.verdict,
-    brutalTruth: parsed.value.brutalTruth,
-    scorecard: parsed.value.scorecard,
-    scoreRationales: parsed.value.scoreRationales,
-    recommendedPivot: parsed.value.recommendedPivot,
+    brutalTruth: brutalTruth.value,
+    rawProfile: rawProfile as VentureEvidenceProfile,
+    rationales: rationales as VentureEvidenceRationales,
+    recommendedPivot: recommendedPivot.value,
+    nextExperiment: nextExperiment.value,
   });
 }
 

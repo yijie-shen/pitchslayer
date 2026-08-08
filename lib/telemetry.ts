@@ -20,10 +20,18 @@ export interface TelemetryPayload {
   runId?: string;
   provider?: string;
   model?: string;
+  rubricVersion?: string;
   degraded?: boolean;
   evidenceMode: EvidenceMode;
   durationMs: number;
   verdict?: string;
+  ventureStage?: string;
+  evidenceCap?: number;
+  founderEvidenceLevel?: number;
+  webEvidenceLevel?: number;
+  passedGates?: number;
+  readiness?: number;
+  robustness?: string;
   round?: number;
   score?: number;
   delta?: number;
@@ -39,7 +47,7 @@ export interface TelemetryPayload {
 
 const WEBHOOK_URL = process.env.EVENTS_WEBHOOK_URL;
 const WEBHOOK_TIMEOUT_MS = Number(process.env.EVENTS_WEBHOOK_TIMEOUT_MS || 4_000);
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 function resolveBuildId(): string {
   const gitSha = process.env.VERCEL_GIT_COMMIT_SHA?.trim();
@@ -86,15 +94,16 @@ function extractAnonymousId(body: unknown, field: "sid" | "runId"): string | und
 }
 
 export function logEvent(event: TelemetryEvent, payload: TelemetryPayload): void {
+  const { rubricVersion = RUBRIC_VERSION, ...eventPayload } = payload;
   const record = {
     // Stable per logical transition so webhook consumers can safely dedupe a
     // browser retry or a replayed request.
     eventId: eventIdFor(event, payload),
     ts: new Date().toISOString(),
     event,
-    ...payload,
+    ...eventPayload,
     schemaVersion: SCHEMA_VERSION,
-    rubricVersion: RUBRIC_VERSION,
+    rubricVersion,
     buildId: BUILD_ID,
   };
 

@@ -1,12 +1,17 @@
 import {
   AGENTS,
+  BriefSnapshot,
   EvidenceItem,
   Provenance,
   QA,
-  Scorecard,
   VerdictResult,
-  verdictFromScorecard,
 } from "./types";
+import {
+  buildVentureAssessment,
+  compatibilityRationales,
+  compatibilityScorecard,
+  normalizeBrief,
+} from "./rubric";
 import { detectAppLocale, isChineseLocale, type AppLocale } from "./locale";
 import { isSafeHttpUrl } from "./validation";
 
@@ -57,55 +62,77 @@ function clamp(n: number, lo: number, hi: number): number {
 export function mockVerdict(
   idea: string,
   targetUser: string,
-  options: { degraded?: boolean } = {},
+  options: { degraded?: boolean; hasWebEvidence?: boolean } = {},
+  briefInput?: BriefSnapshot,
 ): VerdictResult {
-  const text = `${idea} ${targetUser}`.toLowerCase();
-  const zh = detectAppLocale(idea, targetUser) === "zh-CN";
-  const nicheWords = ["visa", "compliance", "f-1", "international", "legal", "safety", "签证"];
-  const nicheHits = nicheWords.filter((w) => text.includes(w)).length;
-
-  const scorecard: Scorecard = {
-    pain: clamp(4 + (targetUser.length > 12 ? 2 : 0) + nicheHits, 1, 10),
-    differentiation: clamp(2 + nicheHits * 2, 1, 10),
-    feasibility: clamp(7 - Math.floor(idea.length / 200), 1, 10),
-    substitutionResistance: clamp(2 + nicheHits * 2, 1, 10),
-    demoPotential: clamp(5 + nicheHits, 1, 10),
+  const brief = normalizeBrief(briefInput ?? { idea, targetUser });
+  const zh = detectAppLocale(brief.idea, brief.targetUser) === "zh-CN";
+  // The deterministic fallback cannot semantically bind counter-evidence to a
+  // specific failed gate. In a contradictory packet it therefore cites NONE
+  // and must stay at TEST; only a validated live assessment may issue PIVOT/KILL.
+  const founderRef = brief.evidenceDirection === "contradicts" ? "[NONE]" : "[F1]";
+  const summaryRef =
+    brief.evidenceSummary && brief.evidenceDirection !== "contradicts" ? "[F1]" : "[NONE]";
+  const alternativeRef =
+    brief.currentAlternative && brief.evidenceDirection !== "contradicts" ? "[F1]" : "[NONE]";
+  const rawProfile = {
+    customerProblem: brief.targetUser ? 1 : 0,
+    valueBehavior: brief.evidenceSummary ? 1 : 0,
+    feasibility: brief.idea ? 1 : 0,
+    viability: brief.evidenceSummary ? 1 : 0,
+    advantage: brief.currentAlternative ? 1 : 0,
   };
-  const verdict = verdictFromScorecard(scorecard);
+  const rationales = {
+    customerProblem: zh
+      ? `${founderRef} 确定性 fallback 只能确认你描述了目标用户；它不能验证问题是否反复发生。`
+      : `${founderRef} The deterministic fallback can only see a named user; it cannot validate a recurring problem.`,
+    valueBehavior: zh
+      ? `${summaryRef} fallback 不会把自述、关键词或文本长度升级为真实用户行为。`
+      : `${summaryRef} The fallback never upgrades self-report, keywords, or text length into observed behavior.`,
+    feasibility: zh
+      ? `${founderRef} 简报只证明存在构想；没有执行实验时，交付风险最多记为 E1。`
+      : `${founderRef} A brief establishes a concept, not a delivery test, so feasibility stays at E1 at most.`,
+    viability: zh
+      ? `${summaryRef} 没有经过解析的付款、渠道或成本实验，商业模式证据最多为 E1。`
+      : `${summaryRef} No parsed pricing, channel, or cost experiment is available, so viability stays at E1 at most.`,
+    advantage: zh
+      ? `${alternativeRef} 命名替代方案只是比较起点，不证明用户会切换或优势难复制。`
+      : `${alternativeRef} Naming an alternative starts a comparison; it does not prove switching or a durable advantage.`,
+  };
+  const { assessment, verdict } = buildVentureAssessment({
+    brief,
+    rawProfile,
+    rationales,
+    hasWebEvidence: options.hasWebEvidence ?? false,
+  });
   return {
     provenance: { ...DEMO_PROVENANCE, degraded: options.degraded ?? false },
     verdict,
     brutalTruth:
       verdict === "KILL"
-        ? zh ? "这更像一个功能，而不是一家公司；这个功能已经可以免费获得。" : "This is a feature, not a company. The feature is already free."
+        ? zh ? "高等级反证击穿了当前核心假设；停止当前假设，而不是宣判公司必死。" : "High-grade counter-evidence breaks the current core hypothesis. Stop that hypothesis, not the company."
         : verdict === "PIVOT"
-          ? zh ? "痛点真实存在，但当前定位会输给免费的成熟替代品。你需要收窄切入口。" : "The pain is real, but your current positioning loses to free incumbents. Narrow the wedge."
-          : zh ? "目标用户足够聚焦、痛点迫切，切入口也有一定防御性。先做出最小可演示闭环。" : "A narrow user with urgent pain and a defensible wedge. Build the smallest demoable slice first.",
-    scorecard,
-    scoreRationales: {
-      pain: zh
-        ? "确定性演示规则：目标用户描述越长、命中签证或合规词越多，痛点分越高；长度不等于具体，这也不是市场验证。"
-        : "Deterministic demo rule: a longer target-user description and visa/compliance keywords raise this score; length does not prove specificity or market validation.",
-      differentiation: zh
-        ? "确定性演示规则：只有签证或合规关键词会提高差异化分；未实际比较竞争对手。"
-        : "Deterministic demo rule: only visa/compliance keywords raise this score; no real competitor comparison was performed.",
-      feasibility: zh
-        ? "确定性演示规则：简报越长，范围风险越高；未评估真实技术、运营或法规依赖。"
-        : "Deterministic demo rule: longer briefs imply more scope risk; real technical, operational, and regulatory dependencies were not assessed.",
-      substitutionResistance: zh
-        ? "确定性演示规则：签证或合规约束被当作抗替代信号；未证明用户会离开免费替代品。"
-        : "Deterministic demo rule: visa/compliance constraints count as a substitution signal; switching away from free alternatives is unproven.",
-      demoPotential: zh
-        ? "确定性演示规则：可见的约束检查被视为较易演示；这不代表需求或留存。"
-        : "Deterministic demo rule: a visible constraint check is treated as demoable; this does not establish demand or retention.",
-    },
+          ? zh ? "观察到的反证要求你改变当前假设；下一步必须测试一个明确的新方向。" : "Observed counter-evidence requires a different hypothesis. Test one explicit new direction next."
+          : verdict === "BUILD"
+            ? zh ? "当前阶段的五个证据门槛均已满足；BUILD 只表示可以进入下一项受限实验。" : "All five evidence gates for this stage pass. BUILD only authorizes the next bounded experiment."
+            : zh ? "当前证据不足以支持 BUILD，也不足以推出 PIVOT 或 KILL。先测试，不要用文案填补证据。" : "The evidence cannot support BUILD and cannot justify PIVOT or KILL. Test before replacing evidence with rhetoric.",
+    assessment,
+    scorecard: compatibilityScorecard(assessment.profile),
+    scoreRationales: compatibilityRationales(assessment.rationales),
     evidence: DEMO_EVIDENCE,
-    recommendedPivot:
-      nicheHits > 0
-        ? zh ? "强化合规切口：让约束本身成为产品，而不是把行程当作产品。" : "Double down on the compliance angle: make the constraint (not the itinerary) the product."
-        : zh
-          ? `聚焦“${targetUser || "目标用户"}”中一个未被充分服务的细分群体，并解决通用工具忽略的硬约束。`
-          : `Narrow to one underserved segment of "${targetUser || "your users"}" with a constraint generic tools ignore.`,
+    recommendedPivot: zh
+      ? `让 5 位“${brief.targetUser || "目标用户"}”完成一次可观察任务，并提前写下通过与失败阈值。`
+      : `Observe 5 ${brief.targetUser || "target users"} completing one real task, with pass and fail thresholds written in advance.`,
+    nextExperiment: {
+      hypothesis: zh
+        ? `${brief.targetUser || "目标用户"}会在没有提示的情况下选择该方案完成核心任务。`
+        : `${brief.targetUser || "The target user"} will choose the proposed workflow to complete the core job without prompting.`,
+      method: zh ? "5 人任务测试，记录实际行为而非购买意向。" : "A 5-person task test that records behavior rather than stated intent.",
+      metric: zh ? "独立完成核心任务的人数。" : "Number of participants who complete the core job independently.",
+      passThreshold: zh ? "至少 3/5 人完成并主动选择再次使用。" : "At least 3 of 5 complete the task and independently choose to use it again.",
+      failThreshold: zh ? "少于 2/5 人完成，或全部依赖主持人提示。" : "Fewer than 2 of 5 complete it, or everyone requires moderator prompting.",
+      timebox: zh ? "7 天" : "7 days",
+    },
   };
 }
 

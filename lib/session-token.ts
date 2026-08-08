@@ -1,12 +1,22 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import type { BriefSnapshot, EvidenceItem, PanelQuestion, Provenance, QA } from "./types";
+import { normalizeBrief } from "./rubric";
+import {
+  RUBRIC_VERSION,
+  SCORE_MODEL,
+  type BriefSnapshot,
+  type EvidenceItem,
+  type PanelQuestion,
+  type Provenance,
+  type QA,
+} from "./types";
 import type { InterrogationStyle } from "./interrogation-style";
 
 // Accepted risk: tokens are stateless, so a client can replay an older round's
 // token (within the TTL) to re-answer that round. Fine for a self-rehearsal
 // tool; add a server-side nonce or monotonic round counter before any
 // competitive feature (leaderboards, Beat-the-Bot) trusts these scores.
-const TOKEN_VERSION = 2;
+const TOKEN_VERSION = 3;
+const LEGACY_TOKEN_VERSION = 2;
 const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
 const DEV_SECRET = "pitchslayer-local-session-secret-not-for-production";
 
@@ -20,10 +30,12 @@ export interface SessionBinding {
   style: InterrogationStyle;
   completed: boolean;
   provenance?: Provenance;
+  rubricVersion?: string;
+  scoreModel?: string;
 }
 
 interface SessionClaims {
-  v: typeof TOKEN_VERSION;
+  v: typeof TOKEN_VERSION | typeof LEGACY_TOKEN_VERSION;
   runId: string;
   briefHash: string;
   evidenceHash: string;
@@ -37,6 +49,8 @@ interface SessionClaims {
   style: InterrogationStyle;
   completed: boolean;
   provenance: Provenance;
+  rubricVersion?: string;
+  scoreModel?: string;
   iat: number;
   exp: number;
 }
@@ -80,7 +94,7 @@ function claimsFor(binding: SessionBinding, nowMs: number): SessionClaims {
   return {
     v: TOKEN_VERSION,
     runId: binding.runId,
-    briefHash: digest(binding.brief),
+    briefHash: digest(normalizeBrief(binding.brief)),
     evidenceHash: digest(evidence),
     evidence,
     score: binding.currentScore,
@@ -94,6 +108,8 @@ function claimsFor(binding: SessionBinding, nowMs: number): SessionClaims {
     style: binding.style,
     completed: binding.completed,
     provenance,
+    rubricVersion: binding.rubricVersion ?? RUBRIC_VERSION,
+    scoreModel: binding.scoreModel ?? SCORE_MODEL,
     iat: nowMs,
     exp: nowMs + TOKEN_TTL_MS,
   };
@@ -113,7 +129,7 @@ function isClaims(value: unknown): value is SessionClaims {
   if (!value || typeof value !== "object") return false;
   const claims = value as Partial<SessionClaims>;
   return (
-    claims.v === TOKEN_VERSION &&
+    (claims.v === TOKEN_VERSION || claims.v === LEGACY_TOKEN_VERSION) &&
     typeof claims.runId === "string" &&
     typeof claims.briefHash === "string" &&
     typeof claims.evidenceHash === "string" &&
@@ -150,6 +166,14 @@ function isClaims(value: unknown): value is SessionClaims {
       claims.provenance.provider === "deepseek") &&
     (claims.provenance.model === undefined ||
       (typeof claims.provenance.model === "string" && claims.provenance.model.length <= 120)) &&
+    (claims.v === LEGACY_TOKEN_VERSION ||
+      (typeof claims.rubricVersion === "string" &&
+        claims.rubricVersion.length > 0 &&
+        claims.rubricVersion.length <= 120)) &&
+    (claims.v === LEGACY_TOKEN_VERSION ||
+      (typeof claims.scoreModel === "string" &&
+        claims.scoreModel.length > 0 &&
+        claims.scoreModel.length <= 120)) &&
     typeof claims.iat === "number" &&
     typeof claims.exp === "number"
   );
@@ -195,7 +219,14 @@ export function sessionTokenFailureReason(
 
   const expected = claimsFor(binding, parsed.iat);
   if (parsed.runId !== expected.runId) return "run-id";
-  if (parsed.briefHash !== expected.briefHash) return "brief";
+  // v2 predates the structured evidence packet and hashed only the two brief
+  // fields that existed then. Accept it for its remaining 12-hour TTL while
+  // v3 binds every normalized field.
+  const expectedBriefHash =
+    parsed.v === LEGACY_TOKEN_VERSION
+      ? digest({ idea: binding.brief.idea, targetUser: binding.brief.targetUser })
+      : expected.briefHash;
+  if (parsed.briefHash !== expectedBriefHash) return "brief";
   if (parsed.evidenceHash !== expected.evidenceHash) return "evidence";
   if (parsed.score !== expected.score) return "score";
   if (parsed.historyHash !== expected.historyHash) return "history";
@@ -244,6 +275,8 @@ export function inspectSessionToken(
   completed: boolean;
   provenance: Provenance;
   evidence: EvidenceItem[];
+  rubricVersion: string;
+  scoreModel: string;
 } | null {
   const claims = readClaims(token, nowMs);
   if (!claims) return null;
@@ -255,6 +288,12 @@ export function inspectSessionToken(
     completed: claims.completed,
     provenance: claims.provenance,
     evidence: claims.evidence,
+    rubricVersion:
+      claims.v === LEGACY_TOKEN_VERSION
+        ? "legacy-weighted-v2"
+        : claims.rubricVersion ?? RUBRIC_VERSION,
+    scoreModel:
+      claims.v === LEGACY_TOKEN_VERSION ? "weighted-v2" : claims.scoreModel ?? SCORE_MODEL,
   };
 }
 

@@ -13,12 +13,13 @@ import {
   MAX_ROUNDS,
   SCORE_MODEL,
   scorePathFromHistory,
-  startingScoreFromScorecard,
+  defenseEntryScore,
   type BriefSnapshot,
   type PanelQuestion,
   type Provenance,
   type QA,
   type SessionContextV1,
+  type ScoreModel,
   type ThreadItem,
 } from "@/lib/types";
 import { parseSessionContextV1 } from "@/lib/validation";
@@ -53,7 +54,7 @@ interface CombatSnapshotV1 extends CombatSnapshotBase {
 
 interface CombatSnapshotV2 extends CombatSnapshotBase {
   version: 2;
-  scoreModel: typeof SCORE_MODEL;
+  scoreModel: ScoreModel;
   scorePath: number[];
 }
 
@@ -156,7 +157,7 @@ function parseCombatSnapshot(value: unknown, expectedContextKey: string): Combat
 
   if (
     value.version === 2 &&
-    (value.scoreModel !== SCORE_MODEL ||
+    ((value.scoreModel !== SCORE_MODEL && value.scoreModel !== "weighted-v2") ||
       !isScorePath(value.scorePath, value.history.length, value.score))
   ) {
     return null;
@@ -178,7 +179,7 @@ function parseCombatSnapshot(value: unknown, expectedContextKey: string): Combat
     ? {
         ...base,
         version: 2,
-        scoreModel: SCORE_MODEL,
+        scoreModel: value.scoreModel as ScoreModel,
         scorePath: value.scorePath as number[],
       }
     : { ...base, version: 1 };
@@ -279,15 +280,16 @@ export function useCombatSession() {
   );
   const stored = useMemo(() => resolveStoredSession(rawStorage), [rawStorage]);
   const context = stored.context;
-  // The survival score is seeded from the verdict scorecard so the defense
-  // starts where the verdict left you. Null means "no graded rounds yet".
+  // Current evidence-gated sessions start the separate defense rehearsal at
+  // neutral 50. Legacy snapshots still derive their historical entry score.
   const startingScore = useMemo(
-    () => (context ? startingScoreFromScorecard(context.verdict.scorecard) : 100),
+    () => (context ? defenseEntryScore(context.verdict) : 100),
     [context],
   );
   const [scoreState, setScoreState] = useState<number | null>(null);
   const score = scoreState ?? startingScore;
   const [scorePath, setScorePath] = useState<number[]>([startingScore]);
+  const [scoreModel, setScoreModel] = useState<ScoreModel>(SCORE_MODEL);
   const [history, setHistory] = useState<QA[]>([]);
   const [pending, setPending] = useState<PanelQuestion | null>(null);
   const [thread, setThread] = useState<ThreadItem[]>([]);
@@ -412,6 +414,9 @@ export function useCombatSession() {
             const thread = verifiedThread(restored.history, restored.pending, restoredScorePath);
             setScoreState(restored.score);
             setScorePath(restoredScorePath);
+            setScoreModel(
+              restored.version === 2 ? restored.scoreModel : "weighted-v2",
+            );
             setHistory(restored.history);
             setPending(restored.pending);
             setThread(thread);
@@ -467,6 +472,7 @@ export function useCombatSession() {
       setSessionToken(context.verdict.sessionToken);
       setScoreState(null);
       setScorePath([startingScore]);
+      setScoreModel(context.verdict.assessment ? SCORE_MODEL : "weighted-v2");
       setCombatReady(false);
       void openCombat(
         context.brief,
@@ -493,7 +499,7 @@ export function useCombatSession() {
 
     const snapshot: CombatSnapshotV2 = {
       version: 2,
-      scoreModel: SCORE_MODEL,
+      scoreModel,
       scorePath,
       contextKey: briefKey,
       score,
@@ -529,6 +535,7 @@ export function useCombatSession() {
     pending,
     provenance,
     score,
+    scoreModel,
     scorePath,
     sessionToken,
     stored.status,
@@ -644,6 +651,7 @@ export function useCombatSession() {
     setCombatReady(false);
     setScoreState(null);
     setScorePath([startingScore]);
+    setScoreModel(context.verdict.assessment ? SCORE_MODEL : "weighted-v2");
     setHistory([]);
     setPending(null);
     setThread([]);
@@ -672,6 +680,7 @@ export function useCombatSession() {
     setCombatReady(false);
     setScoreState(null);
     setScorePath([100]);
+    setScoreModel(SCORE_MODEL);
     setHistory([]);
     setPending(null);
     setThread([]);

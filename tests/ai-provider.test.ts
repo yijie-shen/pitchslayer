@@ -50,7 +50,7 @@ describe("AI provider selection", () => {
 });
 
 describe("DeepSeek request contract", () => {
-  it("uses JSON Output, non-thinking flash mode, and derives the verdict from scores", async () => {
+  it("uses JSON Output, non-thinking mode, and derives TEST from the evidence gates", async () => {
     process.env.AI_PROVIDER = "deepseek";
     process.env.DEEPSEEK_API_KEY = "unit-test-key";
 
@@ -62,23 +62,30 @@ describe("DeepSeek request contract", () => {
               finish_reason: "stop",
               message: {
                 content: JSON.stringify({
-                  verdict: "BUILD",
                   brutal_truth: "Specific pain and a narrow wedge.",
-                  scorecard: {
-                    pain: 8,
-                    differentiation: 7,
-                    feasibility: 8,
-                    substitution_resistance: 6,
-                    demo_potential: 9,
+                  evidence_profile: {
+                    customer_problem: 4,
+                    value_behavior: 4,
+                    feasibility: 4,
+                    viability: 4,
+                    advantage: 4,
                   },
-                  score_reasons: {
-                    pain: "Specific user pain is stated.",
-                    differentiation: "A named alternative is compared.",
-                    feasibility: "The scope is testable.",
-                    substitution_resistance: "The switching mechanism is described.",
-                    demo_potential: "The workflow can be demonstrated.",
+                  evidence_reasons: {
+                    customer_problem: "[F1] Specific user pain is stated.",
+                    value_behavior: "[NONE] No observed behavior was supplied.",
+                    feasibility: "[F1] The founder describes a bounded scope.",
+                    viability: "[NONE] No payer evidence was supplied.",
+                    advantage: "[F1] The founder names an alternative.",
                   },
-                  recommended_pivot: "Start with one university.",
+                  recommended_next_test: "Start with one university.",
+                  next_experiment: {
+                    hypothesis: "F-1 students will choose visa-aware checks.",
+                    method: "Run five observed task tests.",
+                    metric: "Independent successful completions.",
+                    pass_threshold: "At least 3 of 5 complete and return.",
+                    fail_threshold: "Fewer than 2 of 5 complete.",
+                    timebox: "7 days",
+                  },
                 }),
               },
             },
@@ -101,10 +108,23 @@ describe("DeepSeek request contract", () => {
       generationMode: "live",
       degraded: false,
       provider: "deepseek",
+      model: "deepseek-v4-flash",
     });
-    // The provider said BUILD, but 8/7/8/6/9 weighs to 7.45. The server owns
-    // the decision boundary and therefore returns PIVOT consistently.
-    expect(result.verdict).toBe("PIVOT");
+    // Model-proposed levels cannot outrun the evidence supplied by the founder.
+    // A default claim-only brief is E0, so the server caps every domain at E0.
+    expect(result.verdict).toBe("TEST");
+    expect(result.assessment).toMatchObject({
+      founderEvidenceLevel: 0,
+      evidenceCap: 0,
+      readiness: 0,
+      profile: {
+        customerProblem: 0,
+        valueBehavior: 0,
+        feasibility: 0,
+        viability: 0,
+        advantage: 0,
+      },
+    });
     expect(fetchMock).toHaveBeenCalledOnce();
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];

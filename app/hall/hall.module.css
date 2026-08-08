@@ -124,6 +124,10 @@
   color: var(--status-positive-text, #2f7a3d);
 }
 
+.word[data-verdict="test"] {
+  color: #315be8;
+}
+
 .word[data-verdict="pivot"] {
   color: var(--status-warning-text, #9a6d0b);
 }

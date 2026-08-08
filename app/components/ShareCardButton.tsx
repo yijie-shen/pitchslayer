@@ -3,7 +3,7 @@
 import { ShareNetwork } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isChineseLocale, type AppLocale } from "@/lib/locale";
-import type { Provenance, QA } from "@/lib/types";
+import type { Provenance, QA, Verdict } from "@/lib/types";
 import styles from "./ShareCardButton.module.css";
 
 interface ShareCardButtonProps {
@@ -15,6 +15,7 @@ interface ShareCardButtonProps {
   entryScore: number;
   scorePath: number[];
   idea: string;
+  ventureVerdict: Verdict;
   locale: AppLocale;
   className?: string;
 }
@@ -148,12 +149,12 @@ export function shareCardAlt(props: ShareCardButtonProps): string {
     const weakestSummary = weakest
       ? ` 关键评语：${weakest.slice(0, 180)}${weakest.length > 180 ? "…" : ""}`
       : "";
-    return `PitchSlayer 答辩报告：${props.label}，入场 ${props.entryScore} 分，经过 ${props.rounds} 轮后最终 ${props.score} 分，${mode.altLabel}。${weakestSummary}`;
+    return `PitchSlayer 报告：创业证据判定 ${props.ventureVerdict}。答辩演练：${props.label}，入场 ${props.entryScore} 分，经过 ${props.rounds} 轮后最终 ${props.score}/100，${mode.altLabel}。${weakestSummary}`;
   }
   const weakestSummary = weakest
     ? ` Weakest critique: ${weakest.slice(0, 180)}${weakest.length > 180 ? "…" : ""}`
     : "";
-  return `PitchSlayer rehearsal report: ${props.label}, ${props.score} out of 100 after ${props.rounds} rounds, ${mode.altLabel}.${weakestSummary}`;
+  return `PitchSlayer report: venture evidence verdict ${props.ventureVerdict}. Defense rehearsal: ${props.label}, entry ${props.entryScore}, final ${props.score} out of 100 after ${props.rounds} rounds, ${mode.altLabel}.${weakestSummary}`;
 }
 
 function cssFont(variable: string, fallback: string): string {
@@ -161,11 +162,11 @@ function cssFont(variable: string, fallback: string): string {
   return value ? `${value}, ${fallback}` : fallback;
 }
 
-function resultStamp(score: number, locale: AppLocale): string {
+export function defenseStamp(score: number, locale: AppLocale = "en"): string {
   const zh = isChineseLocale(locale);
-  if (score >= 80) return zh ? "演练分 ≥ 80" : "RUBRIC ≥ 80";
-  if (score >= 45) return zh ? "修订后再审" : "REVISE";
-  return zh ? "重新论证" : "PIVOT";
+  if (score >= 80) return zh ? "答辩分 ≥ 80" : "DEFENSE ≥ 80";
+  if (score >= 45) return zh ? "继续排练" : "KEEP REHEARSING";
+  return zh ? "答辩仍需打磨" : "DEFENSE NEEDS WORK";
 }
 
 async function renderCard(props: ShareCardButtonProps): Promise<HTMLCanvasElement> {
@@ -236,8 +237,8 @@ async function renderCard(props: ShareCardButtonProps): Promise<HTMLCanvasElemen
   context.stroke();
   context.fillStyle = muted;
   context.font = `500 21px ${mono}`;
-  context.fillText(zh ? "入场分" : "ENTRY", 108, scoresTop + 34);
-  context.fillText(zh ? "最终分" : "FINAL", 362, scoresTop + 34);
+  context.fillText(zh ? "答辩入场分" : "DEFENSE ENTRY", 108, scoresTop + 34);
+  context.fillText(zh ? "答辩最终分" : "DEFENSE FINAL", 362, scoresTop + 34);
   context.fillStyle = ink;
   context.font = `700 92px ${latinSans}`;
   context.fillText(String(props.entryScore), 104, scoresTop + 62);
@@ -251,18 +252,25 @@ async function renderCard(props: ShareCardButtonProps): Promise<HTMLCanvasElemen
   context.font = `500 25px ${mono}`;
   context.fillText("/100", 470, scoresTop + 118);
 
+  context.fillStyle = muted;
+  context.font = `500 20px ${mono}`;
+  context.fillText(zh ? "创业证据判定" : "VENTURE VERDICT", 650, scoresTop + 28);
+  context.fillStyle = ink;
+  context.font = `800 46px ${latinSans}`;
+  context.fillText(props.ventureVerdict, 650, scoresTop + 58);
+
   context.save();
-  context.translate(780, scoresTop + 102);
+  context.translate(780, scoresTop + 163);
   context.rotate(-0.055);
   context.strokeStyle = red;
-  context.lineWidth = 5;
-  context.strokeRect(-150, -52, 300, 104);
-  context.strokeRect(-140, -42, 280, 84);
+  context.lineWidth = 4;
+  context.strokeRect(-172, -39, 344, 78);
+  context.strokeRect(-162, -30, 324, 60);
   context.fillStyle = red;
   context.textAlign = "center";
   context.textBaseline = "middle";
-  context.font = `800 ${zh ? 34 : 38}px ${body}`;
-  context.fillText(resultStamp(props.score, props.locale), 0, 2);
+  context.font = `800 ${zh ? 30 : 28}px ${body}`;
+  context.fillText(defenseStamp(props.score, props.locale), 0, 1);
   context.restore();
   context.textAlign = "left";
   context.textBaseline = "top";
@@ -316,7 +324,9 @@ async function renderCard(props: ShareCardButtonProps): Promise<HTMLCanvasElemen
   context.fillStyle = muted;
   context.font = `500 18px ${mono}`;
   context.fillText(
-    zh ? "启发式评分 · 结果仅供排练 · 不构成投资建议" : "HEURISTIC SCORE · REHEARSAL USE · NOT INVESTMENT ADVICE",
+    zh
+      ? "证据门槛判定 + 答辩演练分 · 不构成投资建议"
+      : "EVIDENCE-GATE VERDICT + DEFENSE SCORE · NOT INVESTMENT ADVICE",
     108,
     1177,
   );

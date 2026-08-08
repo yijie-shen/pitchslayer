@@ -46,11 +46,47 @@ test("idea intake and verdict meet the WCAG AA automated baseline", async ({ pag
   await waitForIntakeReady(page);
   await expectNoSeriousAccessibilityViolations(page, testInfo);
 
+  await page.getByLabel("Strongest evidence type").selectOption("interview");
+  const evidenceCount = page.getByLabel("Independent data points");
+  await expect(evidenceCount).toHaveAttribute("min", "1");
+  await expect(evidenceCount).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Evidence beyond a claim requires a whole number from 1–10,000.")).toBeVisible();
+  expect(await evidenceCount.evaluate((element: HTMLInputElement) => element.validity.rangeUnderflow)).toBe(true);
+
+  await evidenceCount.fill("1");
+  await page.getByLabel("What was actually observed").fill("One interview exposed a repeated manual workaround.");
+  await expect(evidenceCount).not.toHaveAttribute("aria-invalid");
+  expect(await evidenceCount.evaluate((element: HTMLInputElement) => element.validity.valid)).toBe(true);
+  await expectNoSeriousAccessibilityViolations(page, testInfo);
+
   await page.getByRole("button", { name: "Load sample" }).click();
   await page.getByRole("button", { name: "Run verdict" }).click();
-  await expect(page.getByText("BUILD", { exact: true })).toBeVisible();
+  await expect(page.getByText("TEST", { exact: true })).toBeVisible();
   await waitForVerdictEntrance(page);
   await expectNoSeriousAccessibilityViolations(page, testInfo);
+});
+
+test("intake evidence packet keeps the dark-chamber foregrounds explicit", async ({ page }) => {
+  await page.goto("/");
+  await waitForIntakeReady(page);
+
+  const evidencePacket = page.getByText("Evidence packet", { exact: true });
+  const evidenceIntro = page.getByText(/founder-declared evidence/i);
+  const stageLabel = page.getByText("Decision stage", { exact: true });
+  const stageSelect = page.getByLabel("Decision stage");
+  const alternative = page.getByLabel("Current alternative");
+
+  await expect(evidencePacket).toHaveCSS("color", "rgb(243, 238, 227)");
+  await expect(evidenceIntro).toHaveCSS("color", "rgb(201, 194, 183)");
+  await expect(stageLabel).toHaveCSS("color", "rgb(170, 163, 151)");
+  await expect(stageSelect).toHaveCSS("color", "rgb(243, 238, 227)");
+  await expect(alternative).toHaveCSS("color", "rgb(243, 238, 227)");
+  expect(
+    await alternative.evaluate((element) => getComputedStyle(element, "::placeholder").color),
+  ).toBe("rgb(170, 163, 151)");
+  await expect(
+    page.getByRole("link", { name: /Legacy weighted-v2 archive \(four historical cases\)/i }),
+  ).toBeVisible();
 });
 
 test("arena empty state meets the WCAG AA automated baseline", async ({ page }, testInfo) => {
